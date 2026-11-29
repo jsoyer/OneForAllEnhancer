@@ -1,0 +1,27 @@
+## Interface: 16001
+## Title: OneForAll Enhancer
+## Author: Merdos
+## Notes: Additional settings and features for OneForAll.
+## Dependencies: OneForAll
+## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
+## DefaultState: enabled
+## Version: 1.0.4
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAll\Assets\minimap_icon
+
+Core.lua
+Locales.lua
+Restocking.lua
+WishlistOverview.lua
+RareSpawns.lua
+Flights.lua
+PlayerTalents.lua
+QuestRewardPrices.lua
+ChatHistory.lua
+MinimapCollector.lua
+WorldMap.lua
+Dungeon.lua
+Wishlist.lua
+ShieldBoard.lua
+ShieldBoardView.lua
+Settings.lua
