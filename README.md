@@ -1,5 +1,7 @@
 # OneForAll Enhancer
 
+<img src="Assets/Icon.png" alt="OneForAll Enhancer shield icon" width="80">
+
 OneForAll Enhancer is a companion addon for **WoW Forever**. It adds merchant restocking, a combat shield display, and quality-of-life features to **OneForAll**.
 
 ## Requirements

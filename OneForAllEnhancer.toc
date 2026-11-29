@@ -7,7 +7,7 @@
 ## DefaultState: enabled
 ## Version: 1.0.6
 ## X-License: GPL-3.0-or-later
-## IconTexture: Interface\AddOns\OneForAll\Assets\minimap_icon
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
 Core.lua
 Locales.lua
