@@ -5,7 +5,7 @@
 ## Dependencies: OneForAll
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## DefaultState: enabled
-## Version: 1.0.4
+## Version: 1.0.5
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAll\Assets\minimap_icon
 

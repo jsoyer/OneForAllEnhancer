@@ -5,6 +5,15 @@ local get = SB.Get
 local main, secondary
 local warning = { 1, 0.30, 0.10 }
 local white = { 1, 1, 1 }
+local segmentTexture = "Interface\\AddOns\\OneForAllEnhancer\\ShieldSegment"
+
+local function placeSegment(texture, frame, x, y, width, height, angle)
+  texture:SetTexture(segmentTexture)
+  texture:SetSize(width, height)
+  texture:ClearAllPoints()
+  texture:SetPoint("CENTER", frame, "CENTER", x, y)
+  texture:SetRotation(angle)
+end
 
 local function makeArc(draggable)
   local frame = CreateFrame("Frame", nil, UIParent)
@@ -57,8 +66,6 @@ local function layout(arc, left)
   frame:ClearAllPoints()
   frame:SetPoint("CENTER", UIParent, "CENTER",
     (left and (-100 + offset[1]) / scale or 100), (left and (30 + offset[2]) / scale or 30))
-  arc.number:ClearAllPoints()
-  arc.number:SetPoint("CENTER", frame, "CENTER", (left and 39 or -39) + tx, ty)
   local face = SB.Media("font", font) or (font:find("[/\\]") and font)
   local ok, applied
   if face then ok, applied = pcall(arc.number.SetFont, arc.number, face, size, "OUTLINE") end
@@ -67,32 +74,33 @@ local function layout(arc, left)
   end
   arc.time:SetFont(arc.number:GetFont(), math.max(8, math.floor(size * 0.65)), "OUTLINE")
 
-  local sweep = math.rad(curve)
-  local radius = 170 / sweep
+  -- The reference's default curve bows about 14 pixels over the 170-pixel stack.
+  local sweep = math.rad(math.min(curve * 2.4, 360))
+  local radius = 180 / sweep
   local turn = math.rad(rotation)
+  local height = math.min(44, 180 / n * 3.4)
+  local width = 28
+  local bottomX, bottomY = 0, math.huge
   arc.points = {}
-  local function point(t)
-    local theta = (t - 0.5) * sweep
-    local x, y = (math.cos(theta) - 1) * radius, math.sin(theta) * radius
-    if left then x = -x end
-    return x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)
-  end
   for i = 1, n do
     local segment = arc.segments[i]
     if not segment then
-      segment = frame:CreateLine(nil, "ARTWORK")
+      segment = frame:CreateTexture(nil, "ARTWORK")
       arc.segments[i] = segment
     end
-    local start, finish = (i - 1) / n, i / n
-    if clockwise then start, finish = 1 - finish, 1 - start end
-    local x1, y1 = point(start + 0.1 / n)
-    local x2, y2 = point(finish - 0.1 / n)
-    segment:SetStartPoint("CENTER", x1, y1)
-    segment:SetEndPoint("CENTER", x2, y2)
-    local thickness = math.min(8, math.max(2, 100 / n))
-    segment:SetThickness(thickness)
-    arc.points[i] = { x1, y1, x2, y2, thickness }
+    local theta = ((i - 0.5) / n - 0.5) * sweep
+    if clockwise then theta = -theta end
+    local side = left and -1 or 1
+    local dx, dy = (math.cos(theta) - 1) * radius * side, math.sin(theta) * radius
+    local x = dx * math.cos(turn) - dy * math.sin(turn)
+    local y = dx * math.sin(turn) + dy * math.cos(turn)
+    local angle = theta * side + turn
+    placeSegment(segment, frame, x, y, width, height, angle)
+    arc.points[i] = { x, y, width, height, angle }
+    if y < bottomY then bottomX, bottomY = x, y end
   end
+  arc.number:ClearAllPoints()
+  arc.number:SetPoint("TOP", frame, "CENTER", bottomX + tx, bottomY - 10 + ty)
   for i = n + 1, #arc.segments do arc.segments[i]:Hide() end
 end
 
@@ -132,16 +140,15 @@ local function opaqueLayout(arc)
     local item = arc.opaque[i]
     if not item then
       local bar, clip = gate(arc.clip, 0, 0, 1, 1)
-      item = { bar = bar, line = clip:CreateLine(nil, "ARTWORK") }
+      item = { bar = bar, texture = clip:CreateTexture(nil, "ARTWORK") }
       arc.opaque[i] = item
     end
-    local x, y = (p[1] + p[3]) / 2, (p[2] + p[4]) / 2
+    local x, y, width, height, angle = unpack(p)
     item.bar:ClearAllPoints()
     item.bar:SetPoint("CENTER", arc.frame, "CENTER", x, y)
-    item.bar:SetSize(math.abs(p[3] - p[1]) + p[5] + 2, math.abs(p[4] - p[2]) + p[5] + 2)
-    item.line:SetStartPoint("CENTER", arc.frame, "CENTER", p[1], p[2])
-    item.line:SetEndPoint("CENTER", arc.frame, "CENTER", p[3], p[4])
-    item.line:SetThickness(p[5])
+    local extent = math.sqrt(width * width + height * height) + 2
+    item.bar:SetSize(extent, extent)
+    placeSegment(item.texture, arc.frame, x, y, width, height, angle)
     item.bar:Show()
   end
   for i = #arc.points + 1, #arc.opaque do arc.opaque[i].bar:Hide() end
@@ -177,7 +184,7 @@ local function draw(arc, left, kind, fraction, low, flash, value, time, restrict
   for i = 1, n do
     local segment = arc.segments[i]
     local t = (i - 1) / (n - 1)
-    local override = flash and white or (low and warning)
+    local override = flash and white or (low and (kind == "if" or i <= math.ceil(n / 4)) and warning)
     local r, g, b
     if override then
       r, g, b = unpack(override)
@@ -187,13 +194,13 @@ local function draw(arc, left, kind, fraction, low, flash, value, time, restrict
     end
     if restricted then
       local item = arc.opaque[i]
-      item.line:SetColorTexture(r, g, b, 1)
+      item.texture:SetVertexColor(r, g, b, 1)
       segment:Hide()
     else
-      local alpha = i <= limit and (kind == "mana" and 0.78 or 1) or 0.16
+      local alpha = kind == "mana" and 0.78 or 1
       if low and kind == "if" then alpha = alpha * (0.8 + 0.2 * math.cos(GetTime() * 8)) end
-      segment:SetColorTexture(r, g, b, alpha)
-      segment:Show()
+      segment:SetVertexColor(r, g, b, alpha)
+      segment:SetShown(i <= limit)
     end
   end
   if restricted and get("showNumber") then
@@ -206,6 +213,12 @@ local function draw(arc, left, kind, fraction, low, flash, value, time, restrict
   local seconds = time and math.ceil(time)
   local countdown = seconds and (seconds >= 60 and ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
     or ("%ds"):format(seconds))
+  arc.time:ClearAllPoints()
+  if (restricted and get("showNumber")) or value then
+    arc.time:SetPoint("TOP", arc.number, "BOTTOM", 0, -3)
+  else
+    arc.time:SetPoint("TOP", arc.number, "TOP")
+  end
   arc.time:SetText(countdown or "")
   if time and get("redSeconds") and time <= 5 then arc.time:SetTextColor(unpack(warning))
   else arc.time:SetTextColor(1, 1, 1) end

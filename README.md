@@ -9,8 +9,8 @@ OneForAll Enhancer is a companion addon for **WoW Forever**. It adds merchant re
 
 ## Installation
 
-1. Select **Code → Download ZIP** on this repository and extract the archive.
-2. Rename the extracted folder to `OneForAllEnhancer`.
+1. Download `OneForAllEnhancer-<version>.zip` from the [latest release](https://github.com/pacokeks/OneForAllEnhancer/releases/latest).
+2. Extract the archive. It contains a folder named `OneForAllEnhancer`.
 3. Move it into `_forever_/Interface/AddOns/`. The game should find the manifest at `_forever_/Interface/AddOns/OneForAllEnhancer/OneForAllEnhancer.toc`.
 4. Enable **OneForAll** and **OneForAll Enhancer** in the game's **AddOns** list. If the game was open during installation, restart the client.
 
