@@ -20,7 +20,7 @@ local defaults = {
   mmCollectButtonSize = 100,
   chatScrollback = false, chatScrollbackLines = 200, hideCombatLog = false,
   wishlistGroupSources = true, wishlistPopout = false,
-  mmExcludedButtons = {}, mapFogTint = false, mapFadeWhileMoving = true,
+  mmExcludedButtons = {}, mapFadeWhileMoving = true,
   lmFlightStatus = true, lmFlightTooltipColor = true,
   lmFlightKnownColor = { 0.3, 1, 0.3 },
   lmFlightLockedColor = { 1, 0.45, 0.45 },

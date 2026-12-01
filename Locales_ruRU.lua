@@ -2755,7 +2755,6 @@ enhancer.RussianStrings = function() return {
   ["Alarm clock (high)"] = "Будильник (высокий тон)",
   ["Alarm clock (low)"] = "Будильник (низкий тон)",
   ["Ammo"] = "Боеприпасы",
-  ["Applies a blue tint when Remove Fog is enabled."] = "Подкрашивает неисследованные области синим, когда включён параметр «Убрать туман».",
   ["Arc geometry"] = "Форма дуги",
   ["Automatic chooses the highest usable bandage the merchant sells."] = "Автоматически выбирает лучший доступный персонажу бинт из товаров продавца.",
   ["Automatic tops up each spell reagent sold for your class and level."] = "Автоматически пополняет запас продаваемых реагентов для вашего класса и уровня.",

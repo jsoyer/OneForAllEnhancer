@@ -300,7 +300,6 @@ local function createSettings(parent, category)
     option("tipMouseNoFade", "Hide immediately", "Closes mouse-positioned tooltips without fading.", 24)
     option("tipMouseNoUnitFrames", "Keep unit frame tooltips in their usual position", "Keeps party, raid, and other unit frame tooltips away from the mouse.", 24)
   elseif category == "map" then
-    option("mapFogTint", "Tint unexplored areas", "Applies a blue tint when Remove Fog is enabled.", 16)
     checkbox("Fade world map while moving", "Makes the world map transparent while your character moves.", nil,
       function() return C_CVar.GetCVarBool("mapFade") end,
       function(value) Q.Set("mapFadeWhileMoving", value) end)

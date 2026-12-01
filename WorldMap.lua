@@ -98,91 +98,6 @@ if LM and LM._pool then
   end
 end
 
-local tinted = {}
-local function tintFog(pin)
-  for texture in pairs(tinted) do texture:SetVertexColor(1, 1, 1) end
-  wipe(tinted)
-  if not (Q.Get("mapFog") and Q.Get("mapFogTint")) then return end
-  local mapID = WorldMapFrame:GetMapID()
-  local artID = mapID and C_Map and C_Map.GetMapArtID and C_Map.GetMapArtID(mapID)
-  local overlays = artID and (FLT.MAP_OVERLAYS or {})[artID]
-  if not overlays then return end
-  local explored, unexploredFiles = {}, {}
-  local info = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures
-  for _, entry in ipairs(info and info(mapID) or {}) do
-    explored[entry.offsetX .. "," .. entry.offsetY] = true
-  end
-  for x, y, files in overlays:gmatch("%d+,%d+,(%-?%d+),(%-?%d+),([%d:]+)") do
-    if not explored[x .. "," .. y] then
-      for id in files:gmatch("%d+") do unexploredFiles[tonumber(id)] = true end
-    end
-  end
-  for _, region in ipairs({pin:GetRegions()}) do
-    if region.GetTexture and region:IsShown() and unexploredFiles[region:GetTexture()] then
-      region:SetVertexColor(0.6, 0.6, 1)
-      tinted[region] = true
-    end
-  end
-end
-
-local fogPin
-hooksecurefunc(FLT, "RefreshMapFog", function()
-  if not (WorldMapFrame and WorldMapFrame:IsShown()) then return end
-  if not fogPin then
-    for provider in pairs(WorldMapFrame.dataProviders or {}) do
-      local pin = type(provider) == "table" and provider.pin
-      if type(pin) == "table" and pin.RefreshOverlays and pin.CreateTexture then
-        fogPin = pin
-        hooksecurefunc(pin, "RefreshOverlays", tintFog)
-        break
-      end
-    end
-  end
-  if fogPin then tintFog(fogPin) end
-end)
-Q.On("mapFogTint", FLT.RefreshMapFog)
-Q.On("mapFogAlpha", FLT.RefreshMapFog)
-Q.On("mapFog", FLT.RefreshMapFog)
-
-local function addFogOption()
-  local menu = OneForAllWorldMapMenu
-  if not (menu and menu:IsShown()) then return end
-  if not menu.enhancerTint then
-    local row = CreateFrame("CheckButton", nil, menu, "UICheckButtonTemplate")
-    row:SetSize(24, 24)
-    row:SetPoint("TOPLEFT", menu.fog, "BOTTOMLEFT", -3, -4)
-    local belowFog
-    for _, existing in ipairs(menu.rows) do
-      if belowFog then
-        local _, _, _, _, y = existing:GetPoint()
-        existing:ClearAllPoints()
-        existing:SetPoint("TOPLEFT", 4, y - 26)
-        existing:SetPoint("TOPRIGHT", -4, y - 26)
-      elseif existing.r.key == "mapFog" then
-        belowFog = true
-      end
-    end
-    local text = FLT.NewFS(row, nil, "OVERLAY", "GameFontHighlight")
-    text:SetPoint("LEFT", row, "RIGHT", 4, 0)
-    text:SetText(L["Tint unexplored areas"])
-    row:SetHitRectInsets(0, -text:GetStringWidth() - 4, 0, 0)
-    row:SetScript("OnClick", function(self) Q.Set("mapFogTint", self:GetChecked()) end)
-    menu.enhancerTint = row
-    menu:SetSize(math.max(menu:GetWidth(), text:GetStringWidth() + 48), menu:GetHeight() + 26)
-  end
-  menu.enhancerTint:SetChecked(Q.Get("mapFogTint"))
-end
-
-local mapButton
-local function hookMapButton()
-  local button = OneForAllWorldMapButton
-  if button and not mapButton then
-    mapButton = button
-    button:HookScript("OnClick", addFogOption)
-  end
-end
-hooksecurefunc(FLT, "RefreshMapButton", hookMapButton)
-
 local function setMapFade(enabled)
   if C_CVar.GetCVarBool("mapFade") ~= enabled then
     C_CVar.SetCVar("mapFade", enabled and "1" or "0")
@@ -194,8 +109,10 @@ local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
 login:SetScript("OnEvent", function()
   login:UnregisterAllEvents()
-  if WorldMapFrame then WorldMapFrame:HookScript("OnShow", hookMapButton) end
-  hookMapButton()
+  local tint = Q.Get("mapFogTint")
+  if Q.FOG_TINTS and type(tint) == "boolean" then
+    Q.Set("mapFogTint", tint and "blue" or "off")
+  end
   -- Leatrix also sets mapFade during PLAYER_LOGIN.
   C_Timer.After(0, function() setMapFade(Q.Get("mapFadeWhileMoving")) end)
 end)
