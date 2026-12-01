@@ -345,7 +345,7 @@ local function combatHit(now, action, flag, amount, school)
     end
   end
   if get("ifDebug") and inner then
-    print("ShieldBoard Inner Fire", action, flag or "?", amount or "?", school or "?", inner.charges)
+    print(FLT.L["ShieldBoard Inner Fire"], action, flag or "?", amount or "?", school or "?", inner.charges)
   end
 end
 
@@ -397,7 +397,7 @@ local function update(now, quiet)
       flash = inner.flash and inner.flash > now }
   end
   if get("debugEnabled") and (state.lastAmount ~= amount or state.lastCount ~= count) then
-    print("ShieldBoard absorbs", amount, "tracked shields", count)
+    print(FLT.L["ShieldBoard absorbs"], amount, FLT.L["tracked shields"], count)
     state.lastAmount, state.lastCount = amount, count
   end
   local restricted = state.hasRestrictedTotal and (count > staticCount or (not mana and staticCount == 0))

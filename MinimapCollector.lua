@@ -12,7 +12,9 @@ local unpack = unpack or table.unpack
 -- mail, calendar, zoom ...) and map pins are left alone.
 -- Setting: QoL "mmCollect"; position: OneForAllDB.qol.mmCollectPos.
 
-local collector, bar
+local collector, bar, viewport, canvas, grip, marker
+local visible, columns, vertical, maxScroll = {}, 1, false, 0
+local drag, sizing
 local collected = {}   -- frame -> saved state while it sits in the bar
 local hooked = {}      -- frames that already have our OnShow/OnHide hooks
 local PER_ROW = 8
@@ -70,20 +72,78 @@ end
 
 local function sortedFrames()
   local list = {}
+  local d = db()
+  local ranks = {}
+  for i, name in ipairs(d and d.mmCollectOrder or {}) do ranks[name] = i end
   for f in pairs(collected) do list[#list + 1] = f end
-  table.sort(list, function(a, b) return (a:GetName() or "") < (b:GetName() or "") end)
+  table.sort(list, function(a, b)
+    local an, bn = a:GetName(), b:GetName()
+    local ai, bi = ranks[an] or math.huge, ranks[bn] or math.huge
+    if ai ~= bi then return ai < bi end
+    return an < bn
+  end)
   return list
 end
 
-local layout -- below
+local function rememberOrder()
+  local d = db()
+  if not d then return end
+  local order, known = d.mmCollectOrder or {}, {}
+  for _, name in ipairs(order) do known[name] = true end
+  for _, button in ipairs(sortedFrames()) do
+    local name = button:GetName()
+    if not known[name] then order[#order + 1] = name; known[name] = true end
+  end
+  d.mmCollectOrder = order
+end
+
+local layout, startDrag, finishDrag -- below
 
 local function hookFrame(f)
   if hooked[f] or not f.HookScript then return end
   hooked[f] = true
   f:HookScript("OnShow", function() if collected[f] then layout() end end)
   f:HookScript("OnHide", function() if collected[f] then layout() end end)
-  if f.HasScript and f:HasScript("OnDragStop") then
-    f:HookScript("OnDragStop", function() if collected[f] then layout() end end)
+end
+
+local function interceptDrag(f, saved)
+  saved.scripts = {}
+  local function intercept(script, handler)
+    if not f:HasScript(script) then return end
+    local original = f:GetScript(script)
+    local wrapper = function(self, ...) handler(original, self, ...) end
+    saved.scripts[script] = { original = original, wrapper = wrapper }
+    f:SetScript(script, wrapper)
+  end
+  intercept("OnMouseDown", function(original, self, button, ...)
+    if button == "LeftButton" then saved.suppress = false; startDrag(self) end
+    if original then original(self, button, ...) end
+  end)
+  intercept("OnMouseUp", function(original, self, button, ...)
+    if button == "LeftButton" then
+      if drag and drag.button == self then finishDrag(true) end
+      if saved.suppress then return end
+    end
+    if original then original(self, button, ...) end
+  end)
+  intercept("OnClick", function(original, self, button, down, ...)
+    if not original then return end
+    if button == "LeftButton" then
+      if saved.suppress then return end
+      if down and drag and drag.button == self then drag.clickDown = original; return end
+      if not down and drag and drag.button == self then finishDrag(true) end
+      if saved.suppress then return end
+    end
+    original(self, button, down, ...)
+  end)
+  for _, script in ipairs({ "OnDragStart", "OnDragStop" }) do
+    if f:GetScript(script) then
+      intercept(script, function(original, self, button, ...)
+        if button == "LeftButton" or (not button and (drag or saved.suppress)) then return end
+        original(self, button, ...)
+        layout()
+      end)
+    end
   end
 end
 
@@ -96,17 +156,22 @@ local function collect(f)
   collected[f] = s
   f.SetPoint, f.ClearAllPoints = noop, noop
   f.SetParent, f.SetFrameStrata, f.SetFrameLevel = noop, noop, noop
-  realSetParent(f, bar)
+  realSetParent(f, canvas)
   realSetStrata(f, "MEDIUM"); realSetLevel(f, math.max(bar:GetFrameLevel() + 5, f:GetFrameLevel() or 0))
   if f.SetAlpha then f:SetAlpha(1) end
   local size = math.max(f:GetWidth() or 31, f:GetHeight() or 31)
   f:SetScale(size > 0 and math.min(1, 31 / size) or 1)
   hookFrame(f)
+  interceptDrag(f, s)
 end
 
 local function release(f)
   local s = collected[f]; if not s then return end
+  if drag and drag.button == f then finishDrag(false) end
   collected[f] = nil
+  for script, handler in pairs(s.scripts) do
+    if f:GetScript(script) == handler.wrapper then f:SetScript(script, handler.original) end
+  end
   f.SetPoint, f.ClearAllPoints = nil, nil
   f.SetParent, f.SetFrameStrata, f.SetFrameLevel = nil, nil, nil
   f:SetParent(s.parent or Minimap)
@@ -176,45 +241,177 @@ local function scan()
   eachCandidate(function(f)
     if not excluded[f:GetName()] then collect(f); changed = true end
   end)
-  if changed then layout() end
+  if changed then rememberOrder(); layout() end
+end
+
+local function clamp(value, lo, hi)
+  return math.max(lo, math.min(hi, value))
+end
+
+function enhancer.CollectorButtonSize(value)
+  return clamp(math.floor((tonumber(value) or 100) + 0.5), 25, 300)
+end
+
+local function applyButtonSize()
+  if not collector then return end
+  local scale = enhancer.CollectorButtonSize(qol().Get("mmCollectButtonSize")) / 100
+  local width, height = 34 * scale, 42 * scale
+  local currentWidth, currentHeight = collector:GetSize()
+  if math.abs(currentWidth - width) > 0.01 or math.abs(currentHeight - height) > 0.01 then
+    collector:SetSize(width, height)
+  end
+end
+
+local function slot(index)
+  local perLine = vertical and PER_ROW or columns
+  local col, row = (index - 1) % perLine, math.floor((index - 1) / perLine)
+  if vertical then col, row = row, col end
+  return PAD + (col + 0.5) * SLOT, PADY + (row + 0.5) * SLOT
+end
+
+local function scrollTo(offset)
+  viewport:SetVerticalScroll(clamp(offset, 0, maxScroll))
 end
 
 layout = function()
   if not bar then return end
-  local list = {}
-  for _, f in ipairs(sortedFrames()) do if f:IsShown() then list[#list + 1] = f end end
-  local n = #list
-  local dir = qol() and qol().Get("mmDir") or "auto"
-  local vertical = dir == "top" or dir == "bottom"
-  -- opening up or down: one column, otherwise rows of PER_ROW
-  local perLine = PER_ROW
-  local cols = math.max(1, math.min(perLine, n))
-  local rows = math.max(1, math.ceil(n / perLine))
-  if vertical then cols, rows = rows, cols end
-  bar:SetSize(cols * SLOT + PAD * 2, rows * SLOT + PADY * 2)
-  bar.empty:SetShown(n == 0)
-  if n == 0 then bar:SetSize(220, 42) end
-  -- open towards the middle of the screen
+  visible = {}
+  for _, f in ipairs(sortedFrames()) do if f:IsShown() then visible[#visible + 1] = f end end
+  local n = #visible
+  local dir = qol().Get("mmDir") or "auto"
   local cx, cy = collector:GetCenter()
   local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
-  local left = cx and sw and cx > sw / 2
-  local down = cy and sh and cy > sh / 2
-  realClearAllPoints(bar)
-  if dir == "top" then realSetPoint(bar, "BOTTOM", collector, "TOP", 0, 4)
-  elseif dir == "bottom" then realSetPoint(bar, "TOP", collector, "BOTTOM", 0, -4)
-  else
-    if dir == "left" then left = true elseif dir == "right" then left = false end
-    local vp = rows == 1 and "" or (down and "TOP" or "BOTTOM")
-    if left then realSetPoint(bar, vp .. "RIGHT", collector, vp .. "LEFT", -4, 0)
-    else realSetPoint(bar, vp .. "LEFT", collector, vp .. "RIGHT", 4, 0) end
+  local d = db()
+  local custom = sizing or (d and d.mmCollectSize)
+  local maxWidth = math.max(2 * PAD + SLOT, sw / SCALE - 20)
+  local maxHeight = math.max(2 * PADY + SLOT, sh / SCALE - 20)
+  local fitColumns = math.max(1, math.floor((maxWidth - 2 * PAD) / SLOT))
+  local fitRows = math.max(1, math.floor((maxHeight - 2 * PADY) / SLOT))
+  local minColumns = clamp(math.ceil(n / fitRows), 1, fitColumns)
+  vertical = not custom and (dir == "top" or dir == "bottom")
+    and math.min(n, PER_ROW) <= fitRows and n <= fitColumns * PER_ROW
+  local perLine = vertical and PER_ROW or clamp(PER_ROW, minColumns, fitColumns)
+  local cols, rows = math.max(1, math.min(perLine, n)), math.max(1, math.ceil(n / perLine))
+  if vertical then cols, rows = rows, cols end
+  local width = n == 0 and math.min(220, maxWidth) or cols * SLOT + PAD * 2
+  if custom then
+    width = clamp(custom[1], 2 * PAD + minColumns * SLOT, maxWidth)
+    cols = math.max(1, math.floor((width - 2 * PAD) / SLOT))
+    rows = math.max(1, math.ceil(n / cols))
   end
-  for i, f in ipairs(list) do
-    local col, row = (i - 1) % PER_ROW, math.floor((i - 1) / PER_ROW)
-    if vertical then col, row = row, col end
+  columns = cols
+  local contentHeight = rows * SLOT + PADY * 2
+  local height = clamp(custom and custom[2] or contentHeight, math.min(contentHeight, maxHeight), maxHeight)
+  bar:SetSize(width, height)
+  canvas:SetSize(width, math.max(height, contentHeight))
+  maxScroll = math.max(0, contentHeight - height)
+  if viewport.UpdateScrollChildRect then viewport:UpdateScrollChildRect() end
+  scrollTo(viewport:GetVerticalScroll())
+  bar.empty:SetShown(n == 0)
+
+  local left = dir == "left" or (dir ~= "right" and cx and cx > sw / 2)
+  local down = cy and cy > sh / 2
+  local side, edge = "RIGHT", "BOTTOM"
+  realClearAllPoints(bar)
+  if dir == "top" then
+    realSetPoint(bar, "BOTTOM", collector, "TOP", 0, 4)
+    edge = "TOP"
+  elseif dir == "bottom" then
+    realSetPoint(bar, "TOP", collector, "BOTTOM", 0, -4)
+  else
+    local prefix = down and "TOP" or "BOTTOM"
+    side, edge = left and "LEFT" or "RIGHT", down and "BOTTOM" or "TOP"
+    local anchor = left and "RIGHT" or "LEFT"
+    realSetPoint(bar, prefix .. anchor, collector, prefix .. side, left and -4 or 4, 0)
+  end
+  grip.side, grip.edge = side, edge
+  grip:ClearAllPoints()
+  grip:SetPoint(edge .. side)
+  for _, texture in ipairs({ grip:GetNormalTexture(), grip:GetHighlightTexture() }) do
+    texture:SetTexCoord(side == "LEFT" and 1 or 0, side == "LEFT" and 0 or 1,
+      edge == "TOP" and 1 or 0, edge == "TOP" and 0 or 1)
+  end
+
+  for i, f in ipairs(visible) do
+    local x, y = slot(i)
     local sc = f:GetScale() or 1
     realClearAllPoints(f)
-    realSetPoint(f, "CENTER", bar, "TOPLEFT", (PAD + col * SLOT + SLOT / 2) / sc, -(PADY + row * SLOT + SLOT / 2) / sc)
+    realSetPoint(f, "CENTER", canvas, "TOPLEFT", x / sc, -y / sc)
   end
+end
+
+local function dropSlot()
+  local left, top = viewport:GetLeft(), viewport:GetTop()
+  if not left or not top then return end
+  local x, y = GetCursorPosition()
+  local scale = viewport:GetEffectiveScale()
+  x, y = x / scale - left, top - y / scale
+  if x < 0 or y < 0 or x >= viewport:GetWidth() or y >= viewport:GetHeight() then return end
+  local col = clamp(math.floor((x - PAD) / SLOT), 0, columns - 1)
+  local row = math.max(0, math.floor((y + viewport:GetVerticalScroll() - PADY) / SLOT))
+  local index = vertical and (col * PER_ROW + math.min(row, PER_ROW - 1)) or (row * columns + col)
+  return math.min(#visible, index + 1), y
+end
+
+local function moveButton(button, target)
+  local from
+  for i, f in ipairs(visible) do if f == button then from = i; break end end
+  local d = db()
+  if not d or not from or from == target or target < 1 then return end
+  rememberOrder()
+  local shown = {}
+  for _, f in ipairs(visible) do shown[f:GetName()] = true end
+  table.remove(visible, from)
+  table.insert(visible, target, button)
+  local i = 1
+  for index, name in ipairs(d.mmCollectOrder) do
+    if shown[name] then d.mmCollectOrder[index] = visible[i]:GetName(); i = i + 1 end
+  end
+  layout()
+end
+
+local function updateDragDistance()
+  local x, y = GetCursorPosition()
+  if math.abs(x - drag.x) > 5 or math.abs(y - drag.y) > 5 then drag.moved = true end
+end
+
+finishDrag = function(drop)
+  if not drag then return end
+  updateDragDistance()
+  local active = drag
+  drag = nil
+  bar:SetScript("OnUpdate", nil)
+  marker:Hide()
+  local saved = collected[active.button]
+  if saved then saved.suppress = active.moved end
+  if active.moved then
+    local index = drop and dropSlot()
+    if index then moveButton(active.button, index) end
+  elseif drop and active.clickDown and active.button:IsMouseOver() then
+    active.clickDown(active.button, "LeftButton", true)
+  end
+end
+
+startDrag = function(button)
+  if sizing or not bar:IsShown() then return end
+  local x, y = GetCursorPosition()
+  drag = { button = button, x = x, y = y }
+  bar:SetScript("OnUpdate", function(_, elapsed)
+    if not button:IsShown() then finishDrag(false); return end
+    if not IsMouseButtonDown("LeftButton") then finishDrag(true); return end
+    updateDragDistance()
+    if not drag.moved then return end
+    local index, yInView = dropSlot()
+    marker:SetShown(index ~= nil and index > 0)
+    if not index or index == 0 then return end
+    local height = viewport:GetHeight()
+    if yInView < 12 then scrollTo(viewport:GetVerticalScroll() - 150 * elapsed)
+    elseif yInView > height - 12 then scrollTo(viewport:GetVerticalScroll() + 150 * elapsed) end
+    index = dropSlot()
+    local x, y = slot(index)
+    marker:ClearAllPoints()
+    marker:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+  end)
 end
 
 local function savePos()
@@ -235,13 +432,48 @@ end
 
 local function toggleBar()
   if bar:IsShown() then bar:Hide(); return end
-  scan(); layout(); bar:Show()
+  scan(); layout(); scrollTo(0); bar:Show()
+end
+
+local function stopSizing()
+  if not sizing then return end
+  if sizing.changed then
+    local d = db()
+    if d then d.mmCollectSize = { bar:GetWidth(), bar:GetHeight() } end
+  end
+  sizing = nil
+  bar:SetScript("OnUpdate", nil)
+  layout()
+end
+
+local function startSizing(_, button)
+  if button ~= "LeftButton" then return end
+  finishDrag(false)
+  local x, y = GetCursorPosition()
+  local width, height = bar:GetSize()
+  local scale = bar:GetEffectiveScale()
+  local dir = qol().Get("mmDir")
+  local dx = (grip.side == "LEFT" and -1 or 1) / scale
+  local dy = (grip.edge == "TOP" and 1 or -1) / scale
+  if dir == "top" or dir == "bottom" then dx = dx * 2 end
+  sizing = { width, height }
+  bar:SetScript("OnUpdate", function()
+    if not IsMouseButtonDown("LeftButton") then stopSizing(); return end
+    local mx, my = GetCursorPosition()
+    local w, h = width + (mx - x) * dx, height + (my - y) * dy
+    if math.abs(w - sizing[1]) < 1 and math.abs(h - sizing[2]) < 1 then return end
+    sizing[1], sizing[2], sizing.changed = w, h, true
+    layout()
+  end)
 end
 
 local function create()
   if collector then return end
   collector = CreateFrame("Button", "OneForAllMinimapCollector", UIParent)
-  collector:SetSize(34, 42); collector:SetScale(SCALE) -- the card logo (5.7.3, user 26.10.)
+  collector:SetScale(SCALE)
+  applyButtonSize()
+  -- The shared logo setting still sizes the regular minimap logo.
+  hooksecurefunc(collector, "SetSize", applyButtonSize)
   collector:SetFrameStrata("MEDIUM"); collector:SetFrameLevel(20)
   collector:SetMovable(true); collector:SetClampedToScreen(true)
   collector:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -256,7 +488,6 @@ local function create()
   hi:SetTexture(icon:GetTexture() or (UI.ASSET_ROOT .. "logo_card_teal")); hi:SetTexCoord(9 / 64, 55 / 64, 0, 1); hi:SetBlendMode("ADD"); hi:SetAlpha(0.3)
   if FLT.TintLogo then FLT.TintLogo(hi) end
   FLT.collectorHi = hi
-  if FLT.ApplyLogoSize then FLT.ApplyLogoSize() end -- QoL "logoSize" (Minimap.lua)
 
   bar = CreateFrame("Frame", "OneForAllMinimapCollectorBar", UIParent)
   -- MEDIUM like LibDBIcon buttons (their strata/level may be fixed), low level so they draw on top
@@ -271,6 +502,37 @@ local function create()
   end
   bar.empty = FLT.NewFS(bar, nil, "OVERLAY", "GameFontDisableSmall"); bar.empty:SetPoint("CENTER")
   bar.empty:SetText(L["No minimap buttons of other addons found."])
+  bar.empty:SetPoint("LEFT", PAD, 0)
+  bar.empty:SetPoint("RIGHT", -PAD, 0)
+
+  viewport = CreateFrame("ScrollFrame", nil, bar)
+  viewport:SetAllPoints()
+  viewport:EnableMouseWheel(true)
+  viewport:SetScript("OnMouseWheel", function(self, delta) scrollTo(self:GetVerticalScroll() - delta * SLOT) end)
+  canvas = CreateFrame("Frame", nil, viewport)
+  canvas:SetSize(1, 1)
+  viewport:SetScrollChild(canvas)
+
+  marker = canvas:CreateTexture(nil, "BACKGROUND")
+  marker:SetSize(SLOT, SLOT)
+  marker:SetColorTexture(0.95, 0.76, 0.32, 0.45)
+  marker:Hide()
+
+  grip = CreateFrame("Button", nil, bar)
+  grip:SetSize(12, 12)
+  grip:SetFrameLevel(bar:GetFrameLevel() + 30)
+  local texture = UI.ASSET_ROOT .. "grip_resize"
+  grip:SetNormalTexture(texture)
+  grip:SetHighlightTexture(texture, "ADD")
+  grip:SetScript("OnMouseDown", startSizing)
+  grip:SetScript("OnMouseUp", function(_, mouse) if mouse == "LeftButton" then stopSizing() end end)
+  grip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Resize window"], 1, 0.82, 0)
+    GameTooltip:Show()
+  end)
+  grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  bar:SetScript("OnHide", function() finishDrag(false); stopSizing() end)
 
   collector:SetScript("OnClick", function(_, mouse)
     if mouse == "RightButton" then
@@ -291,6 +553,7 @@ local function create()
     GameTooltip:AddLine(L["Shift-right-click: Crafting List"], 1, 1, 1)
     GameTooltip:AddLine(L["Alt-right-click: last Skill-Up guide"], 1, 1, 1)
     GameTooltip:AddLine(L["Drag: Move"], 0.75, 0.75, 0.75)
+    GameTooltip:AddLine(L["Drag icons in the collector to reorder them."], 0.75, 0.75, 0.75)
     GameTooltip:Show()
   end)
   collector:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -330,7 +593,7 @@ function FLT.PrintMinimapCollector()
     local p, _, _, x, y = f:GetPoint(1)
     say(("  %s: shown %s, alpha %.2f, strata %s, level %d, scale %.2f, point %s %.0f %.0f, parent ok %s"):format(
       f:GetName() or "?", tostring(f:IsShown()), f:GetAlpha() or 0, f:GetFrameStrata() or "?", f:GetFrameLevel() or 0,
-      f:GetScale() or 0, tostring(p), x or 0, y or 0, tostring(f:GetParent() == bar)))
+      f:GetScale() or 0, tostring(p), x or 0, y or 0, tostring(f:GetParent() == canvas)))
   end
 end
 
@@ -343,6 +606,7 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
 local pending = false
 local function onEventSafe(_, event)
   if event == "PLAYER_LOGIN" then
@@ -353,6 +617,8 @@ local function onEventSafe(_, event)
     else
       FLT.MinimapCollectorRefresh()
     end
+  elseif event == "DISPLAY_SIZE_CHANGED" then
+    if bar and bar:IsShown() then layout() end
   elseif event == "ADDON_LOADED" and enabled() and collector and not pending and C_Timer and C_Timer.After then
     pending = true
     C_Timer.After(2, function() pending = false; scan() end)
@@ -363,5 +629,9 @@ ev:SetScript("OnEvent", function(...) FLT.SafeCall("OneForAllEnhancer.Collector"
 if FLT.QoL and FLT.QoL.On then
   FLT.QoL.On("mmCollect", FLT.MinimapCollectorRefresh); FLT.QoL.On("mmHide", FLT.MinimapCollectorRefresh)
   FLT.QoL.On("mmExcludedButtons", scan)
+  FLT.QoL.On("mmCollectButtonSize", function()
+    applyButtonSize()
+    if bar and bar:IsShown() then layout() end
+  end)
   FLT.QoL.On("mmDir", function() if bar and bar:IsShown() then layout() end end)
 end

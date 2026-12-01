@@ -1,6 +1,7 @@
 local _, enhancer = ...
 local SB = enhancer.ShieldBoard
 if not SB then return end
+local L = enhancer.OneForAll.L
 local get = SB.Get
 local main, secondary
 local warning = { 1, 0.30, 0.10 }
@@ -273,6 +274,6 @@ function SB.Render(view)
     main.ws:SetPoint("CENTER", UIParent, "CENTER", 61, -4)
     main.ws:SetTextColor(1, 0.72, 0.32)
   end
-  main.ws:SetText(view.ws and get("wsTimer") and ("Weakened Soul  %ds"):format(math.ceil(view.ws)) or "")
+  main.ws:SetText(view.ws and get("wsTimer") and L["Weakened Soul  %ds"]:format(math.ceil(view.ws)) or "")
   return up, low
 end

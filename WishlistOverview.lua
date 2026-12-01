@@ -190,7 +190,7 @@ local function createOverview(parent, getWishes, onToggle)
         r.name:SetText(item.name)
         local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
         r.name:SetTextColor(FLT.TextC(color and color.r or 0.92, color and color.g or 0.90, color and color.b or 0.84))
-        r.source:SetText(table.concat(entry.sources, " · "))
+        r.source:SetText(table.concat(entry.sources, " " .. (FLT.DOT or "·") .. " "))
         r.star:SetKey(item.id)
         local value = ""
         if gv and type(item.id) == "number" then

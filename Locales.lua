@@ -1,9 +1,47 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
+local disableBookAlerts = ({
+  deDE = "Buchwarnungen ausschalten",
+  esES = "Desactivar avisos de libros",
+  frFR = "Désactiver les alertes de livres",
+  ptBR = "Desativar alertas de livros",
+})[FLT.Language()]
+if disableBookAlerts then FLT.L["Turn off book alerts"] = disableBookAlerts end
+
+local thankDescriptions = {
+  deDE = { "Leer = /thank. Emote, eigener Text oder /say, /yell, /whisper.", "Für Chat: /say, /yell oder /whisper und danach die Nachricht eingeben. %n ist der Name des Spielers. Für /say und /yell öffnet sich ein Fenster zur Bestätigung. /whisper und Emotes benötigen keine Bestätigung." },
+  esES = { "Vacío = /thank. Emote, texto propio o /say, /yell, /whisper.", "Para el chat: escribe /say, /yell o /whisper seguido del mensaje. %n es el nombre del jugador. Para /say y /yell se abre una ventana de confirmación. /whisper y los emotes no necesitan confirmación." },
+  frFR = { "Vide = /thank. Emote, texte ou /say, /yell, /whisper.", "Pour le chat : saisissez /say, /yell ou /whisper suivi du message. %n est le nom du joueur. Une fenêtre de confirmation s’ouvre pour /say et /yell. /whisper et les emotes ne nécessitent aucune confirmation." },
+  ptBR = { "Vazio = /thank. Emote, texto ou /say, /yell, /whisper.", "Para o chat: digite /say, /yell ou /whisper seguido da mensagem. %n é o nome do jogador. Uma janela de confirmação aparece para /say e /yell. /whisper e emotes não precisam de confirmação." },
+  ruRU = { "Пустое поле = /thank. Можно указать эмоцию, свой текст или команду /say, /yell, /whisper.", "Для отправки в чат введите /say, /yell или /whisper, а затем сообщение. Вместо %n подставляется имя игрока. Для /say и /yell появится окно подтверждения. Для /whisper и эмоций подтверждение не требуется." },
+}
+local thankDescription = thankDescriptions[FLT.Language()] or {
+  "Empty = /thank. Emote, custom text, or /say, /yell, /whisper.",
+  "For chat, enter /say, /yell or /whisper followed by your message. %n is the player's name. A confirmation window pops up for /say and /yell. Whispers and emotes do not need confirmation.",
+}
+local thankShort = "Empty = /thank. Or another emote (/hello) or your own text (/emote says thank you, %n!)."
+local thankTip = "An emote command like /hello, /bow or /cheer is done at the player. /emote, /e, /me or text without a slash becomes an emote line in the chat; %n is the player's name."
+FLT.L[thankShort] = thankDescription[1]
+FLT.L[thankTip] = FLT.L[thankTip] .. " " .. thankDescription[2]
 
 if FLT.Language() == "deDE" then
   local translations = {
+  ["Collector button size"] = "Größe der Sammler-Schaltfläche",
+  ["Changes the floating collector button (25–300%)."] = "Ändert die Größe der frei verschiebbaren Sammler-Schaltfläche (25–300 %).",
+  ["Drag icons in the collector to reorder them."] = "Ziehe Symbole im Sammler, um sie neu anzuordnen.",
+  ["Text style"] = "Textstil",
+  ["Choose how Loot Feed text stands out."] = "Bestimmt, wie sich der Text der Beuteanzeige abhebt.",
+  ["Standard outline"] = "Standardkontur",
+  ["Thin outline"] = "Dünne Kontur",
+  ["Shadow only"] = "Nur Schatten",
+  ["Hide immediately"] = "Sofort ausblenden",
+  ["Closes mouse-positioned tooltips without fading."] = "Blendet Tooltips an der Maus ohne Übergang aus.",
+  ["Keep unit frame tooltips in their usual position"] = "Tooltips für Einheitenfenster an gewohnter Position anzeigen",
+  ["Keeps party, raid, and other unit frame tooltips away from the mouse."] = "Zeigt Tooltips von Gruppen-, Schlachtzugs- und anderen Einheitenfenstern abseits der Maus an.",
+  ["Nearby rare alerts"] = "Warnung vor seltenen Gegnern",
+  ["Shows a popup when a rare creature is nearby."] = "Zeigt seltene Gegner in der Nähe an.",
+  ["Rare creature nearby"] = "Seltener Gegner in der Nähe",
     ["Chat history"] = "Chatverlauf",
     ["Restores chat after reloading or logging in."] = "Stellt den Chat nach dem Neuladen oder Einloggen wieder her.",
     ["Lines to keep per chat tab"] = "Gespeicherte Zeilen pro Chat-Tab",
@@ -46,6 +84,21 @@ end
 
 if FLT.Language() == "esES" then
   local translations = {
+  ["Collector button size"] = "Tamaño del botón del recolector",
+  ["Changes the floating collector button (25–300%)."] = "Cambia el tamaño del botón flotante del recolector (25–300 %).",
+  ["Drag icons in the collector to reorder them."] = "Arrastra los iconos en el recolector para reordenarlos.",
+  ["Text style"] = "Estilo de texto",
+  ["Choose how Loot Feed text stands out."] = "Elige cómo resaltar el texto del aviso de botín.",
+  ["Standard outline"] = "Contorno normal",
+  ["Thin outline"] = "Contorno fino",
+  ["Shadow only"] = "Solo sombra",
+  ["Hide immediately"] = "Ocultar de inmediato",
+  ["Closes mouse-positioned tooltips without fading."] = "Oculta sin desvanecimiento los tooltips junto al ratón.",
+  ["Keep unit frame tooltips in their usual position"] = "Mantener los tooltips de marcos de unidad en su posición habitual",
+  ["Keeps party, raid, and other unit frame tooltips away from the mouse."] = "Muestra los tooltips de marcos de grupo, banda y otras unidades lejos del ratón.",
+  ["Nearby rare alerts"] = "Avisos de criaturas poco comunes",
+  ["Shows a popup when a rare creature is nearby."] = "Avisa si hay una criatura poco común cerca.",
+  ["Rare creature nearby"] = "Criatura poco común cerca",
     ["Chat history"] = "Historial del chat",
     ["Restores chat after reloading or logging in."] = "Restaura el chat al recargar la interfaz o al iniciar sesión.",
     ["Lines to keep per chat tab"] = "Líneas guardadas por pestaña de chat",
@@ -88,6 +141,21 @@ end
 
 if FLT.Language() == "frFR" then
   local translations = {
+  ["Collector button size"] = "Taille du bouton du collecteur",
+  ["Changes the floating collector button (25–300%)."] = "Modifie la taille du bouton flottant du collecteur (25–300 %).",
+  ["Drag icons in the collector to reorder them."] = "Faites glisser les icônes dans le collecteur pour les réorganiser.",
+  ["Text style"] = "Style du texte",
+  ["Choose how Loot Feed text stands out."] = "Choisissez comment faire ressortir le texte du butin.",
+  ["Standard outline"] = "Contour standard",
+  ["Thin outline"] = "Contour fin",
+  ["Shadow only"] = "Ombre seule",
+  ["Hide immediately"] = "Masquer immédiatement",
+  ["Closes mouse-positioned tooltips without fading."] = "Masque les infobulles à la souris sans fondu.",
+  ["Keep unit frame tooltips in their usual position"] = "Garder les infobulles des cadres d’unité à leur place habituelle",
+  ["Keeps party, raid, and other unit frame tooltips away from the mouse."] = "Affiche les infobulles des cadres de groupe, de raid et d’autres unités loin de la souris.",
+  ["Nearby rare alerts"] = "Alertes de créatures rares",
+  ["Shows a popup when a rare creature is nearby."] = "Affiche une alerte si une créature rare est proche.",
+  ["Rare creature nearby"] = "Créature rare à proximité",
     ["Chat history"] = "Historique de discussion",
     ["Restores chat after reloading or logging in."] = "Restaure la discussion après un rechargement ou une connexion.",
     ["Lines to keep per chat tab"] = "Lignes conservées par onglet de discussion",
@@ -130,6 +198,21 @@ end
 
 if FLT.Language() == "ptBR" then
   local translations = {
+  ["Collector button size"] = "Tamanho do botão do coletor",
+  ["Changes the floating collector button (25–300%)."] = "Altera o tamanho do botão flutuante do coletor (25–300%).",
+  ["Drag icons in the collector to reorder them."] = "Arraste os ícones no coletor para reordená-los.",
+  ["Text style"] = "Estilo do texto",
+  ["Choose how Loot Feed text stands out."] = "Escolha como destacar o texto de saque.",
+  ["Standard outline"] = "Contorno padrão",
+  ["Thin outline"] = "Contorno fino",
+  ["Shadow only"] = "Só sombra",
+  ["Hide immediately"] = "Ocultar imediatamente",
+  ["Closes mouse-positioned tooltips without fading."] = "Oculta as dicas junto ao mouse sem esmaecer.",
+  ["Keep unit frame tooltips in their usual position"] = "Manter as dicas dos quadros de unidade na posição habitual",
+  ["Keeps party, raid, and other unit frame tooltips away from the mouse."] = "Exibe as dicas dos quadros de grupo, raide e outras unidades longe do mouse.",
+  ["Nearby rare alerts"] = "Alertas de criaturas raras",
+  ["Shows a popup when a rare creature is nearby."] = "Mostra um aviso se houver uma criatura rara por perto.",
+  ["Rare creature nearby"] = "Criatura rara por perto",
     ["Chat history"] = "Histórico de bate-papo",
     ["Restores chat after reloading or logging in."] = "Restaura o bate-papo após recarregar a interface ou entrar no jogo.",
     ["Lines to keep per chat tab"] = "Linhas salvas por aba de bate-papo",

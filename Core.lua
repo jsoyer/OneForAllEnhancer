@@ -1,7 +1,11 @@
 local addon, enhancer = ...
 local FLT = OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.DEFAULTS and FLT.UI and FLT.SafeCall) then
-  print("OneForAll Enhancer could not start. OneForAll's settings and UI are unavailable.")
+  if GetLocale and GetLocale() == "ruRU" then
+    print("Не удалось запустить OneForAll Enhancer. Настройки и интерфейс OneForAll недоступны.")
+  else
+    print("OneForAll Enhancer could not start. OneForAll's settings and UI are unavailable.")
+  end
   return
 end
 enhancer.OneForAll = FLT
@@ -10,7 +14,11 @@ local Q = FLT.QoL
 local defaults = {
   playerTooltipTalents = true,
   questRewardVendorPrices = true,
-  chatScrollback = false, chatScrollbackLines = 200,
+  nearbyRareAlerts = false,
+  tipMouseNoFade = false, tipMouseNoUnitFrames = false,
+  lootFeedTextStyle = "standard",
+  mmCollectButtonSize = 100,
+  chatScrollback = false, chatScrollbackLines = 200, hideCombatLog = false,
   wishlistGroupSources = true, wishlistPopout = false,
   mmExcludedButtons = {}, mapFogTint = false, mapFadeWhileMoving = true,
   lmFlightStatus = true, lmFlightTooltipColor = true,
@@ -33,9 +41,9 @@ SlashCmdList.ONEFORALL_ENHANCER = function()
   FLT:OpenPanel("qol")
   if enhancer.settingsAttached then
     FLT.UI.QoLSelect("restocking")
-    print("OneForAll Enhancer " .. (version or "") .. " loaded. Restocking opened.")
+    print(FLT.L["OneForAll Enhancer %s loaded. Restocking opened."]:format(version or ""))
   else
-    print("OneForAll Enhancer " .. (version or "") .. " loaded. Quality of Life settings did not attach.")
+    print(FLT.L["OneForAll Enhancer %s loaded. Quality of Life settings did not attach."]:format(version or ""))
   end
 end
 

@@ -2,18 +2,29 @@
 ## Title: OneForAll Enhancer
 ## Author: Merdos
 ## Notes: Additional settings and features for OneForAll.
+## Notes-ruRU: Дополнительные настройки и функции для OneForAll.
 ## Dependencies: OneForAll
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## DefaultState: enabled
-## Version: 1.0.6
+## Version: 1.0.7
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
 Core.lua
+Locales_ruRU.lua
+Names_ruRU.lua
+Russian.lua
 Locales.lua
+TrainerCosts.lua
+TrainerSpells.lua
+BookAlerts.lua
+BuffThanks.lua
+LootFeedStyle.lua
+TooltipMouse.lua
+RareNpcIDs.lua
+RareAlerts.lua
 Restocking.lua
 WishlistOverview.lua
-RareSpawns.lua
 Flights.lua
 PlayerTalents.lua
 QuestRewardPrices.lua

@@ -2,6 +2,27 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
 local Q = FLT.QoL
+local combatLogEvents = CreateFrame("Frame")
+combatLogEvents:RegisterEvent("PLAYER_LOGIN")
+combatLogEvents:SetScript("OnEvent", function(self, event)
+  if event == "PLAYER_LOGIN" then
+    self:UnregisterEvent(event)
+    if not Q.Get("hideCombatLog") then return end
+    if not ChatFrame2.isDocked then
+      print(FLT.L["OneForAll Enhancer: Dock the combat log and reload to hide its tab."])
+      return
+    end
+    hooksecurefunc("FCF_SetTabPosition", function()
+      ChatFrame2Tab:SetPoint("BOTTOMLEFT", ChatFrame1Tab, "BOTTOMRIGHT", 0, 0)
+    end)
+    self:RegisterEvent("UPDATE_CHAT_WINDOWS")
+  end
+  ChatFrame2Tab:EnableMouse(false)
+  ChatFrame2Tab:SetText(" ")
+  ChatFrame2Tab:SetScale(0.01)
+  ChatFrame2Tab:SetWidth(0.01)
+  ChatFrame2Tab:SetHeight(0.01)
+end)
 
 local function limit()
   local value = tonumber(Q.Get("chatScrollbackLines")) or Q.DEFAULTS.chatScrollbackLines

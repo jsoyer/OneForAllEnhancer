@@ -219,6 +219,31 @@ local function createSettings(parent, category)
     option("wishlistPopout", "Open wishlist in a separate window", "Opens the Wishlist overview in a movable window.")
 
   elseif category == "minimap" then
+    local sizeRow = row("Collector button size", "Changes the floating collector button (25–300%).", 24)
+    local percent = FLT.NewFS(sizeRow, nil, "OVERLAY", "GameFontHighlight")
+    percent:SetPoint("RIGHT", -10, 0)
+    percent:SetText("%")
+    local size = FLT.SkinBlizz(CreateFrame("EditBox", nil, sizeRow, "InputBoxTemplate"))
+    size:SetSize(52, 20)
+    size:SetPoint("RIGHT", percent, "LEFT", -6, 0)
+    size:SetAutoFocus(false)
+    size:SetNumeric(true)
+    size:SetMaxLetters(8)
+    size:SetJustifyH("CENTER")
+    local function refreshSize()
+      size:SetText(tostring(enhancer.CollectorButtonSize(Q.Get("mmCollectButtonSize"))))
+    end
+    size:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    size:SetScript("OnEscapePressed", function(self) refreshSize(); self:ClearFocus() end)
+    size:SetScript("OnEditFocusLost", function(self)
+      local value = tonumber(self:GetText())
+      if value then
+        local bounded = enhancer.CollectorButtonSize(value)
+        if bounded ~= enhancer.CollectorButtonSize(Q.Get("mmCollectButtonSize")) then Q.Set("mmCollectButtonSize", bounded) end
+      end
+      refreshSize()
+    end)
+    refreshers[#refreshers + 1] = refreshSize
     local exclusions = row("Minimap button exclusions", "Checked buttons stay on the minimap.", 24)
     local picker = UI.GoldButton(exclusions, "", 150, 22, nil, 11)
     picker:SetPoint("RIGHT", -10, 0)
@@ -247,6 +272,33 @@ local function createSettings(parent, category)
     picker:SetScript("OnClick", open)
     refreshers[#refreshers + 1] = show
 
+  elseif category == "loot" then
+    local holder = row("Text style", "Choose how Loot Feed text stands out.", 24)
+    local picker = UI.GoldButton(holder, "", 128, 22, nil, 11)
+    picker:SetPoint("RIGHT", -10, 0)
+    local arrow = picker:CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(14, 14)
+    arrow:SetPoint("RIGHT", -8, 0)
+    FLT.SetTex(arrow, UI.ASSET_ROOT .. "chevron")
+    arrow:SetTexCoord(0, 0.5, 0, 1)
+    local choices, labels = {}, {}
+    for _, style in ipairs(enhancer.LootFeedStyles) do
+      labels[style.key] = L[style.label]
+      choices[#choices + 1] = { key = style.key, label = labels[style.key] }
+    end
+    local function refreshStyle()
+      picker:SetLabel(labels[Q.Get("lootFeedTextStyle")] or labels.standard)
+    end
+    picker:SetScript("OnClick", function(self)
+      UI.OpenDropDown(self, choices, Q.Get("lootFeedTextStyle"), function(key)
+        Q.Set("lootFeedTextStyle", key)
+        refreshStyle()
+      end)
+    end)
+    refreshers[#refreshers + 1] = refreshStyle
+  elseif category == "tips" then
+    option("tipMouseNoFade", "Hide immediately", "Closes mouse-positioned tooltips without fading.", 24)
+    option("tipMouseNoUnitFrames", "Keep unit frame tooltips in their usual position", "Keeps party, raid, and other unit frame tooltips away from the mouse.", 24)
   elseif category == "map" then
     option("mapFogTint", "Tint unexplored areas", "Applies a blue tint when Remove Fog is enabled.", 16)
     checkbox("Fade world map while moving", "Makes the world map transparent while your character moves.", nil,
@@ -254,8 +306,10 @@ local function createSettings(parent, category)
       function(value) Q.Set("mapFadeWhileMoving", value) end)
 
   elseif category == "misc" then
+    option("nearbyRareAlerts", "Nearby rare alerts", "Shows a popup when a rare creature is nearby.")
     option("playerTooltipTalents", "Player talent summary", "Shows the main talent tree and points spent in each tree on player tooltips.")
     option("questRewardVendorPrices", "Quest reward vendor prices", "Shows the vendor price per item on quest rewards.")
+    option("hideCombatLog", "Hide combat log", "Hides the docked combat log tab. Requires a UI reload.")
     option("chatScrollback", "Chat history", "Restores chat after reloading or logging in.")
     local historyRow = row("Lines to keep per chat tab", nil, 16,
       "Prat or ForeverPlus controls restoration while its chat history is enabled.")
@@ -342,7 +396,7 @@ for _, spec in ipairs(UI.panels) do
       if not ok then error(panel, 0) end
       local content = scroll and scroll:GetScrollChild()
       if not (nav and body and content and search) then
-        FLT.Msg("OneForAll Enhancer could not attach to the Quality of Life panel.")
+        FLT.Msg(L["OneForAll Enhancer could not attach to the Quality of Life panel."])
         return panel
       end
       local entries, positions = {}, {}
@@ -381,7 +435,7 @@ for _, spec in ipairs(UI.panels) do
         extra[page.key] = page
       end
       local section, current, resizing = {}, "iface", false
-      local categories = {iface = true, map = true, misc = true}
+      local categories = {iface = true, map = true, misc = true, tips = true, loot = true}
       local function showGroup(key, height, afterLabel)
         local page = section[key] or createSettings(content, key)
         section[key] = page
@@ -420,6 +474,10 @@ for _, spec in ipairs(UI.panels) do
         if current == "iface" then height = showGroup("minimap", height, "Collect minimap buttons") end
         if current == "map" then
           height = showGroup(current, height, "Remove Fog")
+        elseif current == "tips" then
+          height = showGroup(current, height, "Not in dungeons and raids")
+        elseif current == "loot" then
+          height = showGroup(current, height, "Show profession skill-ups")
         else
           height = showGroup(current, height)
         end
