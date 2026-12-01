@@ -10,6 +10,8 @@ OneForAll Enhancer is a companion addon for **OneForAll** in **World of Warcraft
 - **ShieldBoard** displays absorb amounts, shield duration, Weakened Soul, and Inner Fire on customizable arcs with optional sound alerts.
 - **Class trainer costs** shows base spell prices and level subtotals before your first trainer visit. Prices seen at a trainer take priority, and higher ranks of learned talents are included.
 - **Dungeons and travel** adds clickable boss quest markers, color-coded flight-point status, destination map links, and optional world-map fading while you move.
+- **Boat and zeppelin timers** show arrival and departure countdowns near docks and beside OneForAll Map Landmarks pins. Both displays are on by default and can be configured under **Quality of Life → World Map**. Board while docked and stand still as the transport pulls away. The timer may need the next stop to identify the route. Supported dockmaster calls can also start a timer. A `~` marks an estimate.
+- **Share transport timers** is on by default and exchanges sightings with other Enhancer users who enable sharing in your guild, party, or raid. Shared countdowns are estimates because layers can run on different schedules.
 - **Wishlist and Loot Feed** adds a source-grouped wishlist with a movable pop-out and three Loot Feed text styles.
 - **Minimap collector** groups addon buttons behind a movable toggle, with per-button exclusions, saved drag order, and separate controls for the toggle and popup sizes.
 - **Tooltips and chat** adds player talent summaries, quest reward vendor prices, mouse-tooltip controls, persistent chat history, and an option to hide the docked Combat Log tab.

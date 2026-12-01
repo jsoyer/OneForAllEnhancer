@@ -217,6 +217,7 @@ local function createSettings(parent, category)
     heading("Wishlist")
     option("wishlistGroupSources", "Group wishlist by source", "Group the overview by dungeon or profession, with the most wished items first.")
     option("wishlistPopout", "Open wishlist in a separate window", "Opens the Wishlist overview in a movable window.")
+    option("wishlistAuctionatorSync", "Sync wishlist with Auctionator", "Keeps a separate Auctionator shopping list of this character's tradeable wishlist items.")
 
   elseif category == "minimap" then
     local sizeRow = row("Collector button size", "Changes the floating collector button (25–300%).", 24)
@@ -296,6 +297,8 @@ local function createSettings(parent, category)
       end)
     end)
     refreshers[#refreshers + 1] = refreshStyle
+  elseif category == "spells" then
+    option("healBotLowRank", "Check HealBot spell ranks", "Offers the highest known rank for HealBot click bindings.")
   elseif category == "tips" then
     option("tipMouseNoFade", "Hide immediately", "Closes mouse-positioned tooltips without fading.", 24)
     option("tipMouseNoUnitFrames", "Keep unit frame tooltips in their usual position", "Keeps party, raid, and other unit frame tooltips away from the mouse.", 24)
@@ -303,8 +306,13 @@ local function createSettings(parent, category)
     checkbox("Fade world map while moving", "Makes the world map transparent while your character moves.", nil,
       function() return C_CVar.GetCVarBool("mapFade") end,
       function(value) Q.Set("mapFadeWhileMoving", value) end)
+    option("nearbyTransportTimers", "Boat and zeppelin timers", "Show arrival and departure countdowns near docks and towers.")
+    option("mapTransportTimers", "Transport timers on the world map", "Show countdowns beside boat and zeppelin pins from Map Landmarks.")
+    option("shareTransportTimers", "Share transport timers", "Exchange recent route sightings with other Enhancer users in your guild, party, or raid.")
 
   elseif category == "misc" then
+    option("bagnonBlizzardStyleSort", "Blizzard-style Bagnon sorting", "Use Blizzard-style ordering with Bagnon's slot locks in your bags and personal bank.")
+    option("bagnonAltClickLock", "Alt-click to lock Bagnon slots", "Alt-left-click a slot in your bags or personal bank to lock or unlock it for Bagnon's local sort.")
     option("nearbyRareAlerts", "Nearby rare alerts", "Shows a popup when a rare creature is nearby.")
     option("playerTooltipTalents", "Player talent summary", "Shows the main talent tree and points spent in each tree on player tooltips.")
     option("questRewardVendorPrices", "Quest reward vendor prices", "Shows the vendor price per item on quest rewards.")
@@ -434,7 +442,7 @@ for _, spec in ipairs(UI.panels) do
         extra[page.key] = page
       end
       local section, current, resizing = {}, "iface", false
-      local categories = {iface = true, map = true, misc = true, tips = true, loot = true}
+      local categories = {iface = true, map = true, misc = true, tips = true, loot = true, spells = true}
       local function showGroup(key, height, afterLabel)
         local page = section[key] or createSettings(content, key)
         section[key] = page

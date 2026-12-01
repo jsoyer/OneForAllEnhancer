@@ -4,9 +4,10 @@
 ## Notes: Additional settings and features for OneForAll.
 ## Notes-ruRU: Дополнительные настройки и функции для OneForAll.
 ## Dependencies: OneForAll
+## OptionalDeps: Auctionator, Bagnon, HealBot
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## DefaultState: enabled
-## Version: 1.0.7
+## Version: 1.0.8
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
@@ -31,8 +32,15 @@ QuestRewardPrices.lua
 ChatHistory.lua
 MinimapCollector.lua
 WorldMap.lua
+PeerComms.lua
+TransportData.lua
+TransportTimers.lua
 Dungeon.lua
 Wishlist.lua
 ShieldBoard.lua
 ShieldBoardView.lua
+BagnonSort.lua
+BagnonSlots.lua
+HealBotRanks.lua
+InfoBarRates.lua
 Settings.lua

@@ -11,7 +11,114 @@ local function wishlist()
   return OneForAllCharDB and OneForAllCharDB.wishlist or {}
 end
 
-hooksecurefunc(FLT, "ToggleWishlist", UI.RefreshWishlistOverview)
+local syncEvents = CreateFrame("Frame")
+local pendingItems = {}
+local syncScheduled
+local getItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+
+local function sameSearches(left, right)
+  if type(right) ~= "table" or #left ~= #right then return false end
+  for index, term in ipairs(left) do
+    if term ~= right[index] then return false end
+  end
+  return true
+end
+
+local function syncAuctionator()
+  pendingItems = {}
+  syncEvents:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+  local db = OneForAllCharDB
+  if not (Q.Get("wishlistAuctionatorSync") and db and IsLoggedIn()) then return end
+
+  local api = Auctionator and Auctionator.API and Auctionator.API.v1
+  local manager = Auctionator and Auctionator.Shopping and Auctionator.Shopping.ListManager
+  if not (api and api.ConvertToSearchString and manager and manager.GetIndexForName
+      and manager.GetByName and manager.GetUnusedName and manager.Create and getItemInfo) then return end
+
+  local player, realm = UnitFullName("player")
+  if not player then return end
+  if not realm or realm == "" then realm = GetRealmName() end
+  local baseName = "OFA Wishlist — " .. player .. ((realm and realm ~= "") and ("-" .. realm) or "")
+
+  local wishes, itemIDs = wishlist(), {}
+  for id, wished in pairs(wishes) do
+    if wished and type(id) == "number" and id > 0 then itemIDs[id] = true end
+  end
+  for _, enchant in ipairs(FLT.ENCHANT_OPTIONS or {}) do
+    if enchant.i and wishes[UI.EnchantWishKey(enchant)] then itemIDs[enchant.i] = true end
+  end
+
+  local searches, seen = {}, {}
+  syncEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+  for id in pairs(itemIDs) do
+    local name, _, _, _, _, _, _, _, _, _, _, _, _, bind = getItemInfo(id)
+    if name and (bind == 0 or bind == 2 or bind == 3) then
+      local term = api.ConvertToSearchString("OneForAllEnhancer", { searchString = name, isExact = true })
+      if not seen[term] then
+        seen[term] = true
+        searches[#searches + 1] = term
+      end
+    elseif (not name or bind == nil)
+        and (not (C_Item and C_Item.DoesItemExistByID) or C_Item.DoesItemExistByID(id)) then
+      pendingItems[id] = true
+    end
+  end
+  if next(pendingItems) then return end
+  syncEvents:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+  table.sort(searches)
+
+  local record = db.enhancerAuctionatorWishlist
+  local name, list
+  if type(record) == "table" and type(record.name) == "string" and manager:GetIndexForName(record.name) then
+    local candidate = manager:GetByName(record.name)
+    if not (candidate.GetAllItems and candidate.ClearItems and candidate.AppendItems) then return end
+    local held = candidate:GetAllItems()
+    table.sort(held)
+    if sameSearches(held, record.searches) then
+      if sameSearches(held, searches) then return end
+      name, list = record.name, candidate
+    end
+  end
+  if not list then
+    if #searches == 0 then return end
+    name = manager:GetUnusedName(baseName)
+    manager:Create(name)
+    list = manager:GetByName(name)
+    if not (list.ClearItems and list.AppendItems) then return end
+  end
+
+  -- The public import API selects the list and may start an auction search.
+  list:ClearItems()
+  list:AppendItems(searches)
+  db.enhancerAuctionatorWishlist = { name = name, searches = searches }
+end
+
+local function scheduleAuctionatorSync()
+  if syncScheduled then return end
+  syncScheduled = true
+  C_Timer.After(0, function()
+    syncScheduled = nil
+    FLT.SafeCall("Wishlist Auctionator", syncAuctionator)
+  end)
+end
+
+syncEvents:RegisterEvent("PLAYER_LOGIN")
+syncEvents:RegisterEvent("ADDON_LOADED")
+syncEvents:SetScript("OnEvent", function(_, event, id, success)
+  if event == "PLAYER_LOGIN" or (event == "ADDON_LOADED" and id == "Auctionator")
+      or (event == "GET_ITEM_INFO_RECEIVED" and success and pendingItems[id]) then
+    scheduleAuctionatorSync()
+  end
+end)
+if IsLoggedIn() then scheduleAuctionatorSync() end
+Q.On("wishlistAuctionatorSync", scheduleAuctionatorSync)
+
+local function wishlistChanged()
+  UI.RefreshWishlistOverview()
+  if Q.Get("wishlistAuctionatorSync") then scheduleAuctionatorSync() end
+end
+
+hooksecurefunc(FLT, "ToggleWishlist", wishlistChanged)
 Q.On("wishlistGroupSources", UI.RefreshWishlistOverview)
 
 local confirm = UI.Confirm
@@ -19,7 +126,7 @@ function UI.Confirm(text, onYes, label, ...)
   if label == L["Clear all"] or label == L["Clear smart"] then
     return confirm(text, function(...)
       onYes(...)
-      UI.RefreshWishlistOverview()
+      wishlistChanged()
     end, label, ...)
   end
   return confirm(text, onYes, label, ...)

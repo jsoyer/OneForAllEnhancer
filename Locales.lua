@@ -1,6 +1,53 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
+local transportMessages = {
+  "Boat and zeppelin timers",
+  "Show arrival and departure countdowns near docks and towers.",
+  "Transport timers on the world map",
+  "Show countdowns beside boat and zeppelin pins from Map Landmarks.",
+  "Arrives in %s",
+  "Departs in %s",
+  "No Timer Available",
+  "Share transport timers",
+  "Exchange recent route sightings with other Enhancer users in your guild, party, or raid.",
+}
+local transportTranslations = ({
+  deDE = {
+    "Schiffs- und Zeppelintimer", "Zeigt Ankunfts- und Abfahrtszeiten an Anlegestellen und Türmen.",
+    "Transporttimer auf der Weltkarte", "Zeigt Timer neben Schiffs- und Zeppelinsymbolen auf der Weltkarte.",
+    "Ankunft in %s", "Abfahrt in %s", "Kein Timer verfügbar",
+    "Transporttimer teilen", "Tauscht aktuelle Beobachtungen mit anderen Enhancer-Nutzern in deiner Gilde, Gruppe oder deinem Schlachtzug aus.",
+  },
+  esES = {
+    "Temporizadores de barcos y zepelines", "Muestra la cuenta atrás de llegada y salida cerca de muelles y torres.",
+    "Temporizadores de transporte en el mapa", "Muestra la cuenta atrás junto a los iconos de barcos y zepelines.",
+    "Llega en %s", "Sale en %s", "Temporizador no disponible",
+    "Compartir temporizadores de transporte", "Intercambia horarios recientes con otros usuarios de Enhancer de tu hermandad, grupo o banda.",
+  },
+  frFR = {
+    "Minuteurs des bateaux et zeppelins", "Affiche les délais d’arrivée et de départ près des quais et des tours.",
+    "Minuteurs de transport sur la carte", "Affiche les délais près des icônes de bateaux et de zeppelins.",
+    "Arrivée dans %s", "Départ dans %s", "Aucun minuteur disponible",
+    "Partager les minuteurs de transport", "Échange les relevés récents avec les autres utilisateurs d’Enhancer de votre guilde, groupe ou raid.",
+  },
+  ptBR = {
+    "Temporizadores de barcos e zepelins", "Mostra a contagem de chegada e saída perto de cais e torres.",
+    "Temporizadores de transporte no mapa", "Mostra a contagem ao lado dos ícones de barcos e zepelins.",
+    "Chega em %s", "Parte em %s", "Temporizador indisponível",
+    "Compartilhar temporizadores de transporte", "Troca registros recentes com outros usuários do Enhancer na sua guilda, grupo ou raide.",
+  },
+  ruRU = {
+    "Таймеры кораблей и дирижаблей", "Показывает время до прибытия и отправления рядом с причалами и башнями.",
+    "Таймеры транспорта на карте мира", "Показывает таймеры рядом со значками кораблей и дирижаблей.",
+    "Прибытие через %s", "Отправление через %s", "Таймер недоступен",
+    "Делиться таймерами транспорта", "Обменивается свежими наблюдениями с другими пользователями Enhancer в гильдии, группе или рейде.",
+  },
+})[FLT.Language()]
+if transportTranslations then
+  for i, message in ipairs(transportMessages) do FLT.L[message] = transportTranslations[i] end
+end
+
 local disableBookAlerts = ({
   deDE = "Buchwarnungen ausschalten",
   esES = "Desactivar avisos de libros",
@@ -27,6 +74,21 @@ FLT.L[thankTip] = FLT.L[thankTip] .. " " .. thankDescription[2]
 
 if FLT.Language() == "deDE" then
   local translations = {
+  ["XP per hour"] = "EP pro Stunde",
+  ["Time to level"] = "Zeit bis zum Levelaufstieg",
+  ["Gold per hour"] = "Gold pro Stunde",
+  ["%s XP/h"] = "%s EP/h",
+  ["%s (paused)"] = "%s (pausiert)",
+  ["Max level"] = "Maximallevel",
+  ["%d min"] = "%d Min.",
+  ["%dh %02dm"] = "%d Std. %02d Min.",
+  ["Pause"] = "Pause",
+  ["Resume"] = "Weiter",
+  ["Check HealBot spell ranks"] = "HealBot-Zauberränge prüfen",
+  ["Offers the highest known rank for HealBot click bindings."] = "Bietet den höchsten bekannten Rang für HealBot-Klickbelegungen an.",
+  ["Update HealBot bindings from %s to %s?"] = "HealBot-Belegungen von %s auf %s aktualisieren?",
+  ["Update rank"] = "Rang aktualisieren",
+  ["Keep rank"] = "Rang behalten",
   ["Collector button size"] = "Größe der Sammler-Schaltfläche",
   ["Changes the floating collector button (25–300%)."] = "Ändert die Größe der frei verschiebbaren Sammler-Schaltfläche (25–300 %).",
   ["Drag icons in the collector to reorder them."] = "Ziehe Symbole im Sammler, um sie neu anzuordnen.",
@@ -40,6 +102,10 @@ if FLT.Language() == "deDE" then
   ["Keep unit frame tooltips in their usual position"] = "Tooltips für Einheitenfenster an gewohnter Position anzeigen",
   ["Keeps party, raid, and other unit frame tooltips away from the mouse."] = "Zeigt Tooltips von Gruppen-, Schlachtzugs- und anderen Einheitenfenstern abseits der Maus an.",
   ["Nearby rare alerts"] = "Warnung vor seltenen Gegnern",
+    ["Blizzard-style Bagnon sorting"] = "Bagnon-Sortierung im Blizzard-Stil",
+    ["Use Blizzard-style ordering with Bagnon's slot locks in your bags and personal bank."] = "Sortiert deine Taschen und deine persönliche Bank im Blizzard-Stil und berücksichtigt gesperrte Bagnon-Plätze.",
+    ["Alt-click to lock Bagnon slots"] = "Bagnon-Plätze per Alt-Klick sperren",
+    ["Alt-left-click a slot in your bags or personal bank to lock or unlock it for Bagnon's local sort."] = "Mit Alt-Linksklick kannst du Plätze in deinen Taschen oder deiner persönlichen Bank für Bagnons lokale Sortierung sperren oder entsperren.",
   ["Shows a popup when a rare creature is nearby."] = "Zeigt seltene Gegner in der Nähe an.",
   ["Rare creature nearby"] = "Seltener Gegner in der Nähe",
     ["Chat history"] = "Chatverlauf",
@@ -75,6 +141,8 @@ if FLT.Language() == "deDE" then
   ["Group wishlist by source"] = "Wunschliste nach Quelle gruppieren",
   ["Group the overview by dungeon or profession, with the most wished items first."] = "Gruppiert die Übersicht nach Dungeon oder Beruf. Dungeons mit den meisten Wunschgegenständen stehen zuerst.",
   ["Open wishlist in a separate window"] = "Wunschliste in einem separaten Fenster öffnen",
+  ["Sync wishlist with Auctionator"] = "Wunschliste mit Auctionator synchronisieren",
+  ["Keeps a separate Auctionator shopping list of this character's tradeable wishlist items."] = "Führt in Auctionator eine eigene Einkaufsliste mit den handelbaren Wunschgegenständen dieses Charakters.",
   ["Opens the Wishlist overview in a movable window."] = "Öffnet die Wunschlistenübersicht in einem verschiebbaren Fenster.",
   ["Hide boss quest markers"] = "Bossquest-Markierungen ausblenden",
   ["Shows the run as a list of its bosses: the next boss on top with a gold bar, the bosses killed folded into one line (with their kill times when unfolded), the rest under \"N more\"; a green triangle when a boss drops an upgrade for you, a star for your wishlist, a yellow \"?\" for an active boss quest and a grey \"?\" for a missing one. Click either marker to open the quest. The first line counts the bosses killed (3 / 8 defeated), the head holds map, quests and settings; below the time (with your best time), the mobs' XP and the gold. Left-click a boss: target it (a rare also gets a skull) and pick a raid mark in the dropdown, Shift-click: OneForAll on that boss, right-click: its loot (both close by themselves after 5 s). Drag to move, the corner to resize, /ofa tracker hides or shows it. Every run is kept in Dungeons & Raids > History, also with the tracker off."] = "Zeigt den Lauf als Liste seiner Bosse: der nächste Boss oben mit goldenem Balken, die getöteten Bosse in einer Zeile zusammengefasst (aufgeklappt mit ihren Kill-Zeiten), der Rest unter \"N weitere\"; ein grünes Dreieck, wenn ein Boss eine Verbesserung für dich droppt, ein Stern für deine Wunschliste, ein gelbes „?“ für eine aktive Bossquest und ein graues „?“ für eine fehlende. Klicke darauf, um die Quest zu öffnen. Die erste Zeile zählt die getöteten Bosse (3 / 8 besiegt), im Kopf Karte, Quests und Einstellungen; unten die Zeit (mit deiner Bestzeit), die XP der Gegner und das Gold. Linksklick auf einen Boss: ins Ziel nehmen (ein Rare bekommt dazu einen Totenkopf) und im Dropdown ein Zielsymbol wählen, Shift-Klick: OneForAll bei diesem Boss, Rechtsklick: seine Beute (beide schließen nach 5 s von selbst). Ziehen zum Verschieben, die Ecke zum Vergrößern, /ofa tracker blendet ihn aus oder ein. Jeder Lauf bleibt unter Dungeons & Raids > Verlauf, auch mit ausgeschaltetem Tracker.",
@@ -132,6 +200,8 @@ if FLT.Language() == "esES" then
   ["Group wishlist by source"] = "Agrupar la lista de deseos por fuente",
   ["Group the overview by dungeon or profession, with the most wished items first."] = "Agrupa el resumen por mazmorra o profesión. Primero aparecen las mazmorras con más objetos deseados.",
   ["Open wishlist in a separate window"] = "Abrir la lista de deseos en una ventana separada",
+  ["Sync wishlist with Auctionator"] = "Sincronizar la lista de deseos con Auctionator",
+  ["Keeps a separate Auctionator shopping list of this character's tradeable wishlist items."] = "Mantiene en Auctionator una lista de compras con los objetos comerciables que desea este personaje.",
   ["Opens the Wishlist overview in a movable window."] = "Abre el resumen de la lista de deseos en una ventana que puedes mover.",
   ["Hide boss quest markers"] = "Ocultar marcas de misiones de jefe",
   ["Shows the run as a list of its bosses: the next boss on top with a gold bar, the bosses killed folded into one line (with their kill times when unfolded), the rest under \"N more\"; a green triangle when a boss drops an upgrade for you, a star for your wishlist, a yellow \"?\" for an active boss quest and a grey \"?\" for a missing one. Click either marker to open the quest. The first line counts the bosses killed (3 / 8 defeated), the head holds map, quests and settings; below the time (with your best time), the mobs' XP and the gold. Left-click a boss: target it (a rare also gets a skull) and pick a raid mark in the dropdown, Shift-click: OneForAll on that boss, right-click: its loot (both close by themselves after 5 s). Drag to move, the corner to resize, /ofa tracker hides or shows it. Every run is kept in Dungeons & Raids > History, also with the tracker off."] = "Muestra la partida como una lista de sus jefes: el siguiente jefe arriba con una barra dorada, los jefes derrotados reunidos en una línea (con sus tiempos al desplegarla), el resto bajo \"N más\"; un triángulo verde cuando un jefe suelta una mejora para ti, una estrella para tu lista de deseos, un «?» amarillo para una misión de jefe activa y uno gris para una que te falte. Haz clic para abrir la misión. La primera línea cuenta los jefes derrotados (3 / 8 derrotados), la cabecera lleva mapa, misiones y ajustes; abajo el tiempo (con tu mejor tiempo), la XP de los enemigos y el oro. Clic izquierdo en un jefe: seleccionarlo (un raro recibe además una calavera) y elegir una marca en el desplegable, Mayús-clic: OneForAll en ese jefe, clic derecho: su botín (ambos se cierran solos tras 5 s). Arrastra para mover, la esquina para cambiar el tamaño, /ofa tracker lo oculta o lo muestra. Cada partida se guarda en Mazmorras y bandas > Historial, también con el rastreador desactivado.",
@@ -189,6 +259,8 @@ if FLT.Language() == "frFR" then
   ["Group wishlist by source"] = "Grouper la liste de souhaits par source",
   ["Group the overview by dungeon or profession, with the most wished items first."] = "Groupe la vue d’ensemble par donjon ou métier. Les donjons avec le plus d’objets souhaités sont affichés en premier.",
   ["Open wishlist in a separate window"] = "Ouvrir la liste de souhaits dans une fenêtre séparée",
+  ["Sync wishlist with Auctionator"] = "Synchroniser la liste de souhaits avec Auctionator",
+  ["Keeps a separate Auctionator shopping list of this character's tradeable wishlist items."] = "Tient à jour dans Auctionator une liste de courses avec les objets échangeables souhaités par ce personnage.",
   ["Opens the Wishlist overview in a movable window."] = "Ouvre la vue d’ensemble de la liste de souhaits dans une fenêtre déplaçable.",
   ["Hide boss quest markers"] = "Masquer les marqueurs de quêtes de boss",
   ["Shows the run as a list of its bosses: the next boss on top with a gold bar, the bosses killed folded into one line (with their kill times when unfolded), the rest under \"N more\"; a green triangle when a boss drops an upgrade for you, a star for your wishlist, a yellow \"?\" for an active boss quest and a grey \"?\" for a missing one. Click either marker to open the quest. The first line counts the bosses killed (3 / 8 defeated), the head holds map, quests and settings; below the time (with your best time), the mobs' XP and the gold. Left-click a boss: target it (a rare also gets a skull) and pick a raid mark in the dropdown, Shift-click: OneForAll on that boss, right-click: its loot (both close by themselves after 5 s). Drag to move, the corner to resize, /ofa tracker hides or shows it. Every run is kept in Dungeons & Raids > History, also with the tracker off."] = "Affiche la course sous forme de liste de ses boss : le prochain boss en haut avec une barre dorée, les boss tués réunis sur une ligne (avec leurs temps une fois dépliée), le reste sous « N de plus » ; un triangle vert quand un boss lâche une amélioration pour vous, une étoile pour votre liste de souhaits, un « ? » jaune pour une quête de boss active et un gris pour une quête manquante. Cliquez dessus pour ouvrir la quête. La première ligne compte les boss tués (3 / 8 vaincus), l'en-tête porte la carte, les quêtes et les réglages ; en bas le temps (avec votre meilleur temps), l'XP des monstres et l'or. Clic gauche sur un boss : le cibler (un rare reçoit aussi un crâne) et choisir une marque dans le menu, Maj-clic : OneForAll sur ce boss, clic droit : son butin (les deux se ferment seuls après 5 s). Glisser pour déplacer, le coin pour redimensionner, /ofa tracker le masque ou l'affiche. Chaque course reste dans Donjons et raids > Historique, même tracker désactivé.",
@@ -246,6 +318,8 @@ if FLT.Language() == "ptBR" then
   ["Group wishlist by source"] = "Agrupar a lista de desejos por fonte",
   ["Group the overview by dungeon or profession, with the most wished items first."] = "Agrupa a visão geral por masmorra ou profissão. As masmorras com mais itens desejados aparecem primeiro.",
   ["Open wishlist in a separate window"] = "Abrir a lista de desejos em uma janela separada",
+  ["Sync wishlist with Auctionator"] = "Sincronizar a lista de desejos com o Auctionator",
+  ["Keeps a separate Auctionator shopping list of this character's tradeable wishlist items."] = "Mantém no Auctionator uma lista de compras com os itens negociáveis desejados por este personagem.",
   ["Opens the Wishlist overview in a movable window."] = "Abre a visão geral da lista de desejos em uma janela móvel.",
   ["Hide boss quest markers"] = "Ocultar marcadores de missões de chefes",
   ["Shows the run as a list of its bosses: the next boss on top with a gold bar, the bosses killed folded into one line (with their kill times when unfolded), the rest under \"N more\"; a green triangle when a boss drops an upgrade for you, a star for your wishlist, a yellow \"?\" for an active boss quest and a grey \"?\" for a missing one. Click either marker to open the quest. The first line counts the bosses killed (3 / 8 defeated), the head holds map, quests and settings; below the time (with your best time), the mobs' XP and the gold. Left-click a boss: target it (a rare also gets a skull) and pick a raid mark in the dropdown, Shift-click: OneForAll on that boss, right-click: its loot (both close by themselves after 5 s). Drag to move, the corner to resize, /ofa tracker hides or shows it. Every run is kept in Dungeons & Raids > History, also with the tracker off."] = "Mostra a incursão como uma lista dos chefes: o próximo chefe no topo com uma barra dourada, os chefes derrotados reunidos em uma linha (com os tempos ao abrir), o resto em \"mais N\"; um triângulo verde quando um chefe solta uma melhoria para você, uma estrela para sua lista de desejos, um «?» amarelo para uma missão de chefe ativa e um cinza para uma missão que falta. Clique para abrir a missão. A primeira linha conta os chefes derrotados (3 / 8 derrotados), o cabeçalho traz mapa, missões e ajustes; embaixo o tempo (com seu melhor tempo), o XP dos inimigos e o ouro. Clique esquerdo em um chefe: selecioná-lo como alvo (um raro também recebe uma caveira) e escolher uma marca no menu, Shift-clique: OneForAll nesse chefe, clique direito: o saque dele (ambos fecham sozinhos após 5 s). Arraste para mover, o canto para redimensionar, /ofa tracker oculta ou mostra. Cada incursão fica em Masmorras e raides > Histórico, mesmo com o rastreador desligado.",
