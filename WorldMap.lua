@@ -51,7 +51,7 @@ local function pinTooltip(pin)
     local color, label = status(entry)
     if not Q.Get("lmFlightTooltipColor") then color = { 1, 1, 1 } end
     GameTooltip:AddLine(label, unpack(color))
-  elseif transport[entry.kind] then
+  elseif transport[entry.kind] and Q.Get("transportPinLinks") then
     local options = routes(entry)
     if #options == 0 then return end
     GameTooltip:AddLine(L[#options == 1 and "Click a pin to open its destination map." or "Click: choose a destination"], 0.4, 0.8, 1)
@@ -62,6 +62,7 @@ local function pinTooltip(pin)
 end
 
 local function pinClick(pin)
+  if not Q.Get("transportPinLinks") then return end
   local entry = pin.entry
   if not (entry and transport[entry.kind]) then return end
   local options = routes(entry)

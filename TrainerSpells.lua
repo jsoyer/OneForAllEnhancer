@@ -1,5 +1,6 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
+if FLT and not FLT.QoL.Get("trainerSpellEnhancements") then return end
 if not FLT or FLT.TRAINER_COST or not FLT.RefreshTrainerSpells then return end
 
 local L, prices = FLT.L, enhancer.TrainerCosts

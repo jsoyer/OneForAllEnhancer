@@ -1,5 +1,6 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
+if FLT and not FLT.QoL.Get("bookAlertDisableButton") then return end
 if not (FLT and FLT.ShowNearbyBookAlert and FLT.SetNearbyAlertsEnabled) then return end
 
 local disable

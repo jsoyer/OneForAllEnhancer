@@ -7,7 +7,7 @@
 ## OptionalDeps: Auctionator, Bagnon, HealBot
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## DefaultState: enabled
-## Version: 1.0.8
+## Version: 1.0.9
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
@@ -19,7 +19,7 @@ Locales.lua
 TrainerCosts.lua
 TrainerSpells.lua
 BookAlerts.lua
-BuffThanks.lua
+# BuffThanks.lua disabled while isolating the SendChatMessage taint.
 LootFeedStyle.lua
 TooltipMouse.lua
 RareNpcIDs.lua
@@ -28,11 +28,14 @@ Restocking.lua
 WishlistOverview.lua
 Flights.lua
 PlayerTalents.lua
+GatheringSkill.lua
 QuestRewardPrices.lua
 ChatHistory.lua
 MinimapCollector.lua
+MinimapTracking.lua
 WorldMap.lua
 PeerComms.lua
+GroupLanguage.lua
 TransportData.lua
 TransportTimers.lua
 Dungeon.lua

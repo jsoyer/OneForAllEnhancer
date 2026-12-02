@@ -40,7 +40,7 @@ end
 local function applyStyle()
   local feed = _G.OneForAllLootFeed
   if not feed then return end
-  local style = Q.Get(key)
+  local style = Q.Get("lootFeedStyling") and Q.Get(key) or "standard"
   if style ~= "thin" and style ~= "shadow" then style = "standard" end
   for _, row in ipairs({ feed:GetChildren() }) do
     local text = row.text
@@ -74,6 +74,7 @@ end
 
 local pending
 local function updateAfterLoot()
+  if not Q.Get("lootFeedStyling") then return end
   local style = Q.Get(key)
   if pending or (style ~= "thin" and style ~= "shadow") then return end
   pending = true
@@ -90,3 +91,4 @@ end
 events:SetScript("OnEvent", updateAfterLoot)
 hooksecurefunc(Q, "TestLootFeed", applyStyle)
 Q.On(key, applyStyle)
+Q.On("lootFeedStyling", applyStyle)

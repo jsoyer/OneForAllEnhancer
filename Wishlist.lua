@@ -134,6 +134,7 @@ end
 
 local create = UI.CreateGearPlanner
 function UI.CreateGearPlanner(parent)
+  if not Q.Get("wishlistOverview") then return create(parent) end
   local tabLabels = {[L["Suggested"]] = true, [L["Cheap Upgrades"]] = true,
     [L["BiS List"]] = true, [L["Wishlist"]] = true}
   local createdTabs = {}

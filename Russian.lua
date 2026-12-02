@@ -86,7 +86,7 @@ if client then
   end
 end
 
-if not (client and selected) then return end
+if not (client and selected and FLT.QoL.Get("russianContentNames")) then return end
 
 local names = makeNames()
 function FLT.Name(name)

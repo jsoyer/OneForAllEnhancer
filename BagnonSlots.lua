@@ -2,90 +2,75 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
 
-local Q, key = FLT.QoL, "bagnonAltClickLock"
-local bagnon, enabled
-local installed = setmetatable({}, { __mode = "k" })
+local Q = FLT.QoL
+local lockIcons = setmetatable({}, { __mode = "k" })
 local hookedGroups = {}
 
-local function liveSlot(button)
-  local frame = button.frame
-  return (frame.id == "inventory" or (frame.id == "bank" and bagnon.IsForever and button:GetBag() <= bagnon.LastBankBag))
-    and frame:GetOwner() == bagnon.player and not button:IsCached()
+local function liveBagCache(button)
+  local addon = _G.Bagnon
+  local frame, bag = button.frame, button:GetBag()
+  local supported = frame.id == "inventory" or (frame.id == "bank" and addon.IsForever and bag <= addon.LastBankBag)
+  return supported and frame:GetOwner() == addon.player and not button:IsCached() and button:GetBagInfo(bag)
 end
 
-local function refresh(button)
-  local cache = enabled and liveSlot(button) and button:GetBagInfo(button:GetBag())
-  installed[button]:SetShown(not not (cache and cache.locked and cache.locked[button:GetID()]))
+local function updateLockIcon(button)
+  local cache = Q.Get("bagnonLockIcons") and liveBagCache(button)
+  lockIcons[button]:SetShown(not not (cache and cache.locked and cache.locked[button:GetID()]))
 end
 
-local function install(button)
-  local icon = button:CreateTexture(nil, "OVERLAY", nil, 7)
-  icon:SetAtlas("legionmission-lock")
-  icon:SetSize(12, 12)
-  icon:SetPoint("TOPLEFT", 1, -1)
-  installed[button] = icon
+local function altClickLock(button, mouseButton, down)
+  if mouseButton ~= "LeftButton" or down or not Q.Get("bagnonAltClickLock") or InCombatLockdown() or _G.Bagnon.lockMode
+    or not IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown()
+    or GetCursorInfo() or SpellIsTargeting() then return end
+  if Q.Get("sellJunk") and Q.Get("junkKey") == "alt-left" then return end
 
-  local function lockCache(self, mouseButton)
-    if enabled and mouseButton == "LeftButton" and not bagnon.lockMode and not InCombatLockdown()
-      and IsAltKeyDown() and not IsShiftKeyDown() and not IsControlKeyDown()
-      and not GetCursorInfo() and not SpellIsTargeting() and liveSlot(self) then
-      return self:GetBagInfo(self:GetBag())
-    end
-  end
-
-  local click = button:GetScript("OnClick")
-  button:SetScript("OnClick", function(self, mouseButton, down, ...)
-    if lockCache(self, mouseButton) then return end
-    if click then return click(self, mouseButton, down, ...) end
-  end)
-
-  local postClick = button:GetScript("PostClick")
-  button:SetScript("PostClick", function(self, mouseButton, down, ...)
-    local cache = lockCache(self, mouseButton)
-    if cache then
-      if not down then
-        local locked = GetOrCreateTableEntry(cache, "locked")
-        locked[self:GetID()] = not locked[self:GetID()] or nil
-        self:SendSignal("LOCKING_TOGGLED")
-      end
-      return
-    end
-    if postClick then return postClick(self, mouseButton, down, ...) end
-  end)
-  hooksecurefunc(button, "UpdateIgnored", refresh)
+  local cache = liveBagCache(button)
+  if not cache then return end
+  local locked = GetOrCreateTableEntry(cache, "locked")
+  local slot = button:GetID()
+  locked[slot] = not locked[slot] or nil
+  button:SendSignal("LOCKING_TOGGLED")
 end
 
-local function refreshGroup(group)
+local function installLockIcons(group)
+  if InCombatLockdown() then return end
   for _, button in ipairs(group.buttons) do
-    if not installed[button] and enabled and not InCombatLockdown() then install(button) end
-    if installed[button] then refresh(button) end
+    if not lockIcons[button] then
+      local icon = button:CreateTexture(nil, "OVERLAY", nil, 7)
+      icon:SetAtlas("legionmission-lock")
+      icon:SetSize(12, 12)
+      icon:SetPoint("TOPLEFT", 1, -1)
+      lockIcons[button] = icon
+      hooksecurefunc(button, "UpdateIgnored", updateLockIcon)
+      button:HookScript("PostClick", altClickLock)
+    end
+    updateLockIcon(button)
   end
 end
 
-local function refreshFrame(id, class)
+local function watchLockIcons(addon, id, class)
   if not class then return end
-  if enabled and not hookedGroups[class] then
-    hooksecurefunc(class, "Layout", refreshGroup)
+  if not hookedGroups[class] then
+    hooksecurefunc(class, "Layout", installLockIcons)
     hookedGroups[class] = true
   end
-  local frame = bagnon.Frames:Get(id)
+  local frame = addon.Frames:Get(id)
   local group = frame and rawget(frame, "ItemGroup")
-  if group then refreshGroup(group) end
+  if group then installLockIcons(group) end
 end
 
 local function apply()
   if InCombatLockdown() then return end
-  enabled = Q.Get(key)
   enhancer.ApplyBagnonSort()
   local addon = _G.Bagnon
-  if not bagnon and enabled and addon and addon.Frames then bagnon = addon end
-  if not bagnon then return end
-  refreshFrame("inventory", bagnon.InventoryItemGroup)
-  if bagnon.IsForever then refreshFrame("bank", bagnon.BankItemGroup) end
+  if not (addon and addon.Frames) then return end
+  watchLockIcons(addon, "inventory", addon.InventoryItemGroup)
+  if addon.IsForever then watchLockIcons(addon, "bank", addon.BankItemGroup) end
 end
-
-Q.On(key, apply)
 Q.On("bagnonBlizzardStyleSort", apply)
+Q.On("bagnonLockIcons", function()
+  for button in pairs(lockIcons) do updateLockIcon(button) end
+end)
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")

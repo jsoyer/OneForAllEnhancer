@@ -1,6 +1,25 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
+
+local settingsLabels = {
+  "Restock (Enhancer)", "Additional settings and features for OneForAll.", "Bags & Loot",
+  "Group & Chat", "NPCs & Vendors", "Map & Travel", "Minimap Buttons", "Combat & Healing",
+  "OneForAll Enhancer %s loaded. Settings opened.",
+}
+local settingsTranslations = ({
+  deDE = { "Nachfüllen (Enhancer)", "Zusätzliche Einstellungen und Funktionen für OneForAll.", "Taschen & Beute",
+    "Gruppe & Chat", "NSCs & Händler", "Karte & Reisen", "Minikartenbuttons", "Kampf & Heilung", "OneForAll Enhancer %s geladen. Einstellungen geöffnet." },
+  esES = { "Reponer (Enhancer)", "Funcionalidades y ajustes adicionales para OneForAll.", "Bolsas y botín",
+    "Grupo y chat", "PNJ y vendedores", "Mapa y viajes", "Botones del minimapa", "Combate y sanación", "OneForAll Enhancer %s cargado. Ajustes abiertos." },
+  frFR = { "Réassort (Enhancer)", "Fonctionnalités et réglages supplémentaires pour OneForAll.", "Sacs et butin",
+    "Groupe et discussion", "PNJ et marchands", "Carte et voyages", "Boutons de la minicarte", "Combat et soins", "OneForAll Enhancer %s chargé. Réglages ouverts." },
+  ptBR = { "Repor (Enhancer)", "Recursos e configurações adicionais para OneForAll.", "Bolsas e saque",
+    "Grupo e bate-papo", "PNJs e vendedores", "Mapa e viagens", "Botões do minimapa", "Combate e cura", "OneForAll Enhancer %s carregado. Configurações abertas." },
+})[FLT.Language()]
+if settingsTranslations then
+  for i, label in ipairs(settingsLabels) do FLT.L[label] = settingsTranslations[i] end
+end
 local transportMessages = {
   "Boat and zeppelin timers",
   "Show arrival and departure countdowns near docks and towers.",
@@ -73,6 +92,39 @@ FLT.L[thankShort] = thankDescription[1]
 FLT.L[thankTip] = FLT.L[thankTip] .. " " .. thankDescription[2]
 
 if FLT.Language() == "deDE" then
+  FLT.L["Wishlist overview"] = "Wunschlistenübersicht"
+  FLT.L["Adds an Overview button to the Wishlist tab. Requires a UI reload."] = "Fügt der Wunschliste eine Schaltfläche für die Übersicht hinzu. Erfordert ein Neuladen der Benutzeroberfläche."
+  FLT.L["Show Bagnon slot padlocks"] = "Schlösser an Bagnon-Plätzen anzeigen"
+  FLT.L["Customize Loot Feed text"] = "Text der Beuteanzeige anpassen"
+  FLT.L["Book alert disable button"] = "Schaltfläche zum Abschalten von Buchhinweisen"
+  FLT.L["Class trainer spell details"] = "Zauberdetails beim Klassenlehrer"
+  FLT.L["Dungeon boss quest links"] = "Questlinks für Dungeonbosse"
+  FLT.L["Transport map links"] = "Kartenlinks für Transportziele"
+  FLT.L["Enhanced minimap collector"] = "Erweiterter Minikarten-Sammler"
+  FLT.L["Automatic minimap tracking"] = "Automatische Minikartensuche"
+  FLT.L["No tracking skills available"] = "Keine Suchfähigkeiten verfügbar"
+  FLT.L["Restores tracking after you revive."] = "Schaltet die Suche nach der Wiederbelebung ein."
+  FLT.L["Restores your chosen tracking spell at login and after resurrection if your character knows it."] = "Aktiviert beim Einloggen und nach der Wiederbelebung die gewählte Suche, sofern dein Charakter sie beherrscht."
+  FLT.L["Find Herbs"] = "Kräutersuche"
+  FLT.L["Find Minerals"] = "Mineraliensuche"
+  FLT.L["Find Treasure"] = "Schatzsucher"
+  FLT.L["Info Bar rate counters"] = "Stundenzähler in der Infoleiste"
+  FLT.L["Russian game content names"] = "Russische Namen für Spielinhalte"
+  FLT.L["Share game language"] = "Spielsprache teilen"
+  FLT.L["Share your WoW client language with your current party or raid, including matched groups."] = "Teilt die Sprache deines WoW-Clients mit deiner aktuellen Gruppe oder deinem Schlachtzug, auch in automatisch zusammengestellten Gruppen."
+  FLT.L["Show game language in tooltips"] = "Spielsprache im Tooltip anzeigen"
+  FLT.L["Show the WoW client language shared by group members in their tooltips."] = "Zeigt die von Gruppenmitgliedern geteilte WoW-Clientsprache in ihren Tooltips an."
+  FLT.L["Game language: %s"] = "Spielsprache: %s"
+  FLT.L["English"] = "Englisch"
+  FLT.L["French"] = "Französisch"
+  FLT.L["German"] = "Deutsch"
+  FLT.L["Spanish"] = "Spanisch"
+  FLT.L["Portuguese"] = "Portugiesisch"
+  FLT.L["Italian"] = "Italienisch"
+  FLT.L["Russian"] = "Russisch"
+  FLT.L["Korean"] = "Koreanisch"
+  FLT.L["Simplified Chinese"] = "Chinesisch (vereinfacht)"
+  FLT.L["Traditional Chinese"] = "Chinesisch (traditionell)"
   local translations = {
   ["XP per hour"] = "EP pro Stunde",
   ["Time to level"] = "Zeit bis zum Levelaufstieg",
@@ -103,9 +155,9 @@ if FLT.Language() == "deDE" then
   ["Keeps party, raid, and other unit frame tooltips away from the mouse."] = "Zeigt Tooltips von Gruppen-, Schlachtzugs- und anderen Einheitenfenstern abseits der Maus an.",
   ["Nearby rare alerts"] = "Warnung vor seltenen Gegnern",
     ["Blizzard-style Bagnon sorting"] = "Bagnon-Sortierung im Blizzard-Stil",
-    ["Use Blizzard-style ordering with Bagnon's slot locks in your bags and personal bank."] = "Sortiert deine Taschen und deine persönliche Bank im Blizzard-Stil und berücksichtigt gesperrte Bagnon-Plätze.",
     ["Alt-click to lock Bagnon slots"] = "Bagnon-Plätze per Alt-Klick sperren",
     ["Alt-left-click a slot in your bags or personal bank to lock or unlock it for Bagnon's local sort."] = "Mit Alt-Linksklick kannst du Plätze in deinen Taschen oder deiner persönlichen Bank für Bagnons lokale Sortierung sperren oder entsperren.",
+    ["Use Blizzard-style ordering with Bagnon's slot locks in your bags and personal bank."] = "Sortiert deine Taschen und deine persönliche Bank im Blizzard-Stil und berücksichtigt gesperrte Bagnon-Plätze.",
   ["Shows a popup when a rare creature is nearby."] = "Zeigt seltene Gegner in der Nähe an.",
   ["Rare creature nearby"] = "Seltener Gegner in der Nähe",
     ["Chat history"] = "Chatverlauf",
@@ -113,6 +165,12 @@ if FLT.Language() == "deDE" then
     ["Lines to keep per chat tab"] = "Gespeicherte Zeilen pro Chat-Tab",
     ["Prat or ForeverPlus controls restoration while its chat history is enabled."] = "Prat oder ForeverPlus stellt den Chat wieder her, solange dort der Chatverlauf aktiviert ist.",
     ["Player talent summary"] = "Spielertalente",
+    ["Gathering skill requirements"] = "Sammelfertigkeit anzeigen",
+    ["Shows required and current skill on herb and ore tooltips."] = "Zeigt die benötigte und aktuelle Fertigkeit im Tooltip von Kräutern und Erzvorkommen an.",
+    ["%s %d required"] = "%s %d erforderlich",
+    ["%s %d / %d required"] = "%s %d / %d erforderlich",
+    ["%s %d / %d required (%d short)"] = "%s %d / %d erforderlich (%d fehlen)",
+    ["%s %d required (not learned)"] = "%s %d erforderlich (nicht erlernt)",
     ["Fade world map while moving"] = "Weltkarte bei Bewegung ausblenden",
     ["Makes the world map transparent while your character moves."] = "Macht die Weltkarte beim Laufen teilweise durchsichtig.",
     ["Quest reward vendor prices"] = "Händlerpreise für Questbelohnungen",
@@ -172,6 +230,12 @@ if FLT.Language() == "esES" then
     ["Lines to keep per chat tab"] = "Líneas guardadas por pestaña de chat",
     ["Prat or ForeverPlus controls restoration while its chat history is enabled."] = "Prat o ForeverPlus restaura el chat si tiene activado su historial.",
     ["Player talent summary"] = "Talentos del jugador",
+    ["Gathering skill requirements"] = "Requisitos de recolección",
+    ["Shows required and current skill on herb and ore tooltips."] = "Muestra la habilidad actual y la requerida en las descripciones de hierbas y menas.",
+    ["%s %d required"] = "%s %d requerido",
+    ["%s %d / %d required"] = "%s %d / %d requerido",
+    ["%s %d / %d required (%d short)"] = "%s %d / %d requerido (faltan %d)",
+    ["%s %d required (not learned)"] = "%s %d requerido (sin aprender)",
     ["Fade world map while moving"] = "Atenuar el mapa del mundo al moverse",
     ["Makes the world map transparent while your character moves."] = "Hace que el mapa del mundo sea parcialmente transparente al moverte.",
     ["Quest reward vendor prices"] = "Precio de venta de las recompensas de misión",
@@ -231,6 +295,12 @@ if FLT.Language() == "frFR" then
     ["Lines to keep per chat tab"] = "Lignes conservées par onglet de discussion",
     ["Prat or ForeverPlus controls restoration while its chat history is enabled."] = "Prat ou ForeverPlus restaure la discussion si son historique est activé.",
     ["Player talent summary"] = "Talents du joueur",
+    ["Gathering skill requirements"] = "Niveau requis pour la récolte",
+    ["Shows required and current skill on herb and ore tooltips."] = "Affiche la compétence actuelle et celle requise dans les infobulles des plantes et des minerais.",
+    ["%s %d required"] = "%s %d requis",
+    ["%s %d / %d required"] = "%s %d / %d requis",
+    ["%s %d / %d required (%d short)"] = "%s %d / %d requis (il manque %d)",
+    ["%s %d required (not learned)"] = "%s %d requis (compétence non apprise)",
     ["Fade world map while moving"] = "Estomper la carte du monde en mouvement",
     ["Makes the world map transparent while your character moves."] = "Rend la carte du monde partiellement transparente lorsque vous vous déplacez.",
     ["Quest reward vendor prices"] = "Prix de vente des récompenses de quête",
@@ -290,6 +360,12 @@ if FLT.Language() == "ptBR" then
     ["Lines to keep per chat tab"] = "Linhas salvas por aba de bate-papo",
     ["Prat or ForeverPlus controls restoration while its chat history is enabled."] = "Prat ou ForeverPlus restaura o bate-papo se o histórico dele estiver ativado.",
     ["Player talent summary"] = "Talentos do jogador",
+    ["Gathering skill requirements"] = "Requisitos de coleta",
+    ["Shows required and current skill on herb and ore tooltips."] = "Exibe a perícia atual e a necessária nas dicas de ervas e minérios.",
+    ["%s %d required"] = "%s %d necessário",
+    ["%s %d / %d required"] = "%s %d / %d necessário",
+    ["%s %d / %d required (%d short)"] = "%s %d / %d necessário (faltam %d)",
+    ["%s %d required (not learned)"] = "%s %d necessário (não aprendido)",
     ["Fade world map while moving"] = "Atenuar o mapa-múndi ao se mover",
     ["Makes the world map transparent while your character moves."] = "Deixa o mapa-múndi parcialmente transparente enquanto você se move.",
     ["Quest reward vendor prices"] = "Preço de venda das recompensas de missão",

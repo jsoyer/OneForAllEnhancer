@@ -3,8 +3,8 @@ local FLT = enhancer.OneForAll
 if not FLT then return end
 
 local prefix, maxBytes = "OFAEnhancer", 240
-local channels = { GUILD = true, PARTY = true, RAID = true }
-local handlers, registered = {}, false
+local channels = { GUILD = true, PARTY = true, RAID = true, INSTANCE_CHAT = true }
+local handlers, instanceTopics, registered = {}, {}, false
 local frame = CreateFrame("Frame")
 local comms = {}
 enhancer.PeerComms = comms
@@ -17,8 +17,9 @@ local function register()
   return registered
 end
 
-function comms.Listen(topic, handler)
+function comms.Listen(topic, handler, allowInstance)
   handlers[topic] = handler
+  instanceTopics[topic] = handler and allowInstance or nil
   if handler then
     frame:RegisterEvent("CHAT_MSG_ADDON")
   elseif not next(handlers) then
@@ -31,10 +32,19 @@ local function groupChannel()
   if IsInGroup and IsInGroup() then return "PARTY" end
 end
 
+function comms.GroupChannel()
+  if LE_PARTY_CATEGORY_INSTANCE and IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+  return groupChannel()
+end
+
 function comms.Send(topic, payload, channel)
   -- Omit the channel to send once to the current group and once to the guild.
   local packet = "1\t" .. topic .. "\t" .. payload
   if #packet > maxBytes or packet:find("%z") or not (C_ChatInfo and C_ChatInfo.SendAddonMessage and register()) then return end
+  if channel == "INSTANCE_CHAT" then
+    if comms.GroupChannel() == channel then pcall(C_ChatInfo.SendAddonMessage, prefix, packet, channel) end
+    return
+  end
   local group = groupChannel()
   if (not channel or channel == group) and group then
     pcall(C_ChatInfo.SendAddonMessage, prefix, packet, group)
@@ -55,5 +65,7 @@ frame:SetScript("OnEvent", function(self, event, tag, packet, channel, sender)
       or type(sender) ~= "string" or type(packet) ~= "string" or #packet > maxBytes then return end
   local topic, payload = packet:match("^1\t([%w_]+)\t([^%z]*)$")
   local handler = handlers[topic]
-  if handler then FLT.SafeCall("EnhancerComm", handler, payload, channel, sender) end
+  if handler and (channel ~= "INSTANCE_CHAT" or instanceTopics[topic]) then
+    FLT.SafeCall("EnhancerComm", handler, payload, channel, sender)
+  end
 end)

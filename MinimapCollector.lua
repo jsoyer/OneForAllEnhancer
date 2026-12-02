@@ -1,6 +1,6 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
-if not FLT then return end
+if not (FLT and FLT.QoL.Get("enhancedMinimapCollector")) then return end
 local L = FLT.L or setmetatable({}, { __index = function(_, k) return k end }) -- (tests without Locales)
 local UI = FLT.UI
 local unpack = unpack or table.unpack

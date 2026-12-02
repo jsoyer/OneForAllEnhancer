@@ -1,6 +1,6 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
-if not FLT then return end
+if not (FLT and FLT.QoL.Get("dungeonQuestLinks")) then return end
 local UI, L, RT = FLT.UI, FLT.L, FLT.RunTracker
 
 local function findInView(frame, match)

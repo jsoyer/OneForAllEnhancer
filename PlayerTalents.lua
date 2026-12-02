@@ -170,13 +170,13 @@ tooltip:HookScript("OnHide", function() setHover(nil) end)
 
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(frame)
   if frame ~= tooltip then return end
+  if not FLT.QoL.Get("playerTooltipTalents") then setHover(nil); return end
   local unit, guid = displayedPlayer()
   if unit and GameTooltipTextLeft1 and RAID_CLASS_COLORS then
     local class = plain(select(2, UnitClass(unit)))
     local color = class and RAID_CLASS_COLORS[class]
     if color then GameTooltipTextLeft1:SetTextColor(color.r, color.g, color.b) end
   end
-  if not FLT.QoL.Get("playerTooltipTalents") then guid = nil end
   if hoverGUID ~= guid then setHover(guid) end
   if not guid then return end
   local line

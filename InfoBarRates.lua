@@ -1,5 +1,6 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
+if FLT and not FLT.QoL.Get("infoBarRates") then return end
 local IB = FLT and FLT.InfoBar
 if not (IB and IB.ELEMENTS and IB.ORDER and IB.Refresh and FLT.UI.OpenDropDown) then return end
 

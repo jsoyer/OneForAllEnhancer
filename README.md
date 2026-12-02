@@ -6,15 +6,22 @@ OneForAll Enhancer is a companion addon for **OneForAll** in **World of Warcraft
 
 ## Features
 
+Use **Quality of Life → Enhancer** to choose which features to use. Options that change what loads take effect after `/reload`. **Wishlist overview** is under **Wishlist**, with its grouping and window options below it. The original interface-language dropdown controls the UI language.
+
 - **Merchant restocking** tops up food, drinks, ammo, bandages, poisons, and spell reagents to your per-character targets. Hold **Shift** when opening a merchant to skip that visit.
 - **ShieldBoard** displays absorb amounts, shield duration, Weakened Soul, and Inner Fire on customizable arcs with optional sound alerts.
 - **Class trainer costs** shows base spell prices and level subtotals before your first trainer visit. Prices seen at a trainer take priority, and higher ranks of learned talents are included.
 - **Dungeons and travel** adds clickable boss quest markers, color-coded flight-point status, destination map links, and optional world-map fading while you move.
-- **Boat and zeppelin timers** show arrival and departure countdowns near docks and beside OneForAll Map Landmarks pins. Both displays are on by default and can be configured under **Quality of Life → World Map**. Board while docked and stand still as the transport pulls away. The timer may need the next stop to identify the route. Supported dockmaster calls can also start a timer. A `~` marks an estimate.
-- **Share transport timers** is on by default and exchanges sightings with other Enhancer users who enable sharing in your guild, party, or raid. Shared countdowns are estimates because layers can run on different schedules.
+- **Transport timers** show arrival and departure countdowns for boats, zeppelins, and skycutters near stops and beside OneForAll Map Landmarks pins. Both displays and sharing are on by default under **Quality of Life → Enhancer → Map & Travel**. Sharing exchanges sightings with other Enhancer users in your guild, party, or raid. Board while docked and stand still as the transport pulls away. The timer may need the next stop to identify the route. Supported dockmaster calls can also start a timer. A `~` marks an estimate.
+- **Info Bar** adds XP per hour, estimated time to level, and net gold per hour. Right-click the bar to add them. Left-click any of the new values to pause, resume, or reset the shared session. `/reload` preserves the session.
+- **HealBot spell ranks** offers higher ranks for HealBot click bindings and lets you keep intentional downranks. Turn on **Check HealBot spell ranks** under **Quality of Life → Enhancer → Combat & Healing**. **Check now** also scans HealBot while the option is enabled.
+- **Bagnon sorting** adds optional Blizzard-style sorting and a separate **Alt-click to lock Bagnon slots** toggle under **Quality of Life → Enhancer → Bags & Loot**. Enable the toggle to lock or unlock slots with Alt-left-click outside combat. If OneForAll uses that shortcut to mark junk, use **Lock Item Slots** in Bagnon's sort menu instead. A small padlock marks locked slots, which the local sorter skips.
 - **Wishlist and Loot Feed** adds a source-grouped wishlist with a movable pop-out and three Loot Feed text styles.
+- **Auctionator wishlist sync** maintains a separate shopping list of tradeable wishlist items. Enable **Sync wishlist with Auctionator** under **Quality of Life → Enhancer → Wishlist**.
 - **Minimap collector** groups addon buttons behind a movable toggle, with per-button exclusions, saved drag order, and separate controls for the toggle and popup sizes.
 - **Tooltips and chat** adds player talent summaries, quest reward vendor prices, mouse-tooltip controls, persistent chat history, and an option to hide the docked Combat Log tab.
+- **Gathering skill requirements** shows required and current profession skill when you hover over supported herbs and ore veins in the world. Enable it under **Quality of Life → Enhancer → Tooltips**.
+- **Group game language** shows the shared WoW client language in group members' tooltips. Sharing with your current party or raid and displaying the tooltip line are enabled by default and can be turned off separately under **Quality of Life → Enhancer → Group & Chat**.
 - **Alerts and buff thanks** adds nearby rare popups, a quick way to turn off library book alerts, and custom buff thank-you messages.
 - **Russian localization** adds a Russian interface and localized names for supported game content.
 
@@ -25,7 +32,7 @@ OneForAll Enhancer is a companion addon for **OneForAll** in **World of Warcraft
 1. Install and enable **OneForAll**.
 2. Download the `OneForAllEnhancer-<version>.zip` addon package. [Latest release](https://github.com/pacokeks/OneForAllEnhancer/releases/latest)
 3. Extract the `OneForAllEnhancer` folder into `_forever_/Interface/AddOns/`. The manifest should be at `_forever_/Interface/AddOns/OneForAllEnhancer/OneForAllEnhancer.toc`.
-4. Enable **OneForAll Enhancer** in the game's AddOns list. Type `/ofaenhancer` in game to open **Quality of Life → Restocking**.
+4. Enable **OneForAll Enhancer** in the game's AddOns list. Type `/ofaenhancer` to open **Quality of Life → Enhancer**. Merchant restocking has its own **Restock (Enhancer)** entry directly below it.
 
 ## Feedback and support
 
