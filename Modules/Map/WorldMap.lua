@@ -1,6 +1,7 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
+local function N(s) return s end -- marks a text that is translated where it is shown
 local UI, L, Q, LM = FLT.UI, FLT.L, FLT.QoL, FLT.MapLandmarks
 local transport = { zeppelin = true, shipA = true, shipH = true, tram = true }
 
@@ -54,7 +55,7 @@ local function pinTooltip(pin)
   elseif transport[entry.kind] and Q.Get("transportPinLinks") then
     local options = routes(entry)
     if #options == 0 then return end
-    GameTooltip:AddLine(L[#options == 1 and "Click a pin to open its destination map." or "Click: choose a destination"], 0.4, 0.8, 1)
+    GameTooltip:AddLine(L[#options == 1 and N"Click a pin to open its destination map." or N"Click: choose a destination"], 0.4, 0.8, 1)
   else
     return
   end

@@ -14,20 +14,28 @@ local Q = FLT.QoL
 local defaults = {
   playerTooltipTalents = true,
   gatheringSkillRequirements = false,
+  skinningSkillRequirements = false,
+  hunterPetSkills = false,
   shareGroupLanguage = true,
   showGroupLanguage = true,
   questRewardVendorPrices = true,
-  nearbyRareAlerts = false,
+  nearbyRareAlerts = false, nearbyRareAlertsPos = { 0, -160 }, nearbyRareLootFound = {}, nearbyRareHistory = {},
+  rareAlertNpcs = true, rareAlertContainers = true, rareAlertEvents = true, rareScanWorldMap = true,
+  rareMapNpcs = true, rareMapContainers = true, rareMapEvents = true,
+  rareAlertSound = true, rareAlertMessages = true, rareAlertButton = true, rareAlertLoot = true,
   bagnonBlizzardStyleSort = false,
   bagnonAltClickLock = false,
+  easyItemDestroy = false,
   bagnonLockIcons = true,
   tipMouseNoFade = false, tipMouseNoUnitFrames = false,
   healBotLowRank = false,
+  hunterRangeBar = false, hunterRangePos = { 0, -180 },
   lootFeedTextStyle = "standard",
   lootFeedStyling = true,
   trainerSpellEnhancements = true,
   bookAlertDisableButton = true,
   dungeonQuestLinks = true,
+  dungeonTimes = true,
   transportPinLinks = true,
   infoBarRates = true,
   enhancedMinimapCollector = true,
@@ -66,25 +74,3 @@ SlashCmdList.ONEFORALL_ENHANCER = function()
     print(FLT.L["OneForAll Enhancer %s loaded. Quality of Life settings did not attach."]:format(version or ""))
   end
 end
-
-local lastBagUpdate
-
-local events = CreateFrame("Frame")
-events:RegisterEvent("MERCHANT_SHOW")
-events:RegisterEvent("MERCHANT_CLOSED")
-events:SetScript("OnEvent", function(_, event)
-  local restocking = FLT.Restocking
-  if event == "BAG_UPDATE" then
-    lastBagUpdate = GetTime()
-  elseif event == "MERCHANT_CLOSED" then
-    events:UnregisterEvent("BAG_UPDATE")
-    restocking.Close()
-  else
-    -- Let the release's junk-sale ticker finish updating bags before buying.
-    lastBagUpdate = GetTime()
-    events:RegisterEvent("BAG_UPDATE")
-    restocking.Open(IsShiftKeyDown and IsShiftKeyDown(), function()
-      return not Q.Get("sellJunk") or GetTime() - lastBagUpdate >= 0.5
-    end)
-  end
-end)

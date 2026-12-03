@@ -4,6 +4,7 @@ local traits = C_Traits
 local tooltip = GameTooltip
 if not (FLT and FLT.TALENT_DATA and traits and C_ClassTalents and tooltip
     and TooltipDataProcessor and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit) then return end
+local function N(s) return s end -- marks a text that is translated where it is shown
 
 local L = FLT.L
 local inspectConfig = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID or -1
@@ -49,7 +50,7 @@ local function talentSummary(configID, classID, inspecting)
 
   local main = 1
   for i = 2, 3 do if points[i] > points[main] then main = i end end
-  local name = points[main] > 0 and class.trees[main] or "No talents"
+  local name = points[main] > 0 and class.trees[main] or N"No talents"
   return string.format("%s %d || %d || %d", L[name], unpack(points)), points[main]
 end
 

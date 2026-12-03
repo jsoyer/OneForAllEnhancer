@@ -8,7 +8,7 @@ if not (guide and guide.Herbalism and guide.Herbalism.nodes and guide.Mining and
     and objectType and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall) then return end
 
 local L, Q = FLT.L, FLT.QoL
-local skillLines = { Herbalism = 182, Mining = 186 }
+local skillLines = { Herbalism = 182, Mining = 186, Skinning = 393 }
 local miningRanks = {}
 for _, node in ipairs(guide.Mining.nodes) do miningRanks[node[1]] = node[2] end
 local veins = {
@@ -94,19 +94,7 @@ local function playerSkill(profession)
 end
 
 local added = false
-tooltip:HookScript("OnTooltipCleared", function() added = false end)
-TooltipDataProcessor.AddTooltipPostCall(objectType, function(frame, data)
-  if frame ~= tooltip or added or frame:IsForbidden() or frame.ShownAsMapIcon
-      or not Q.Get("gatheringSkillRequirements") or not isPublicTable(data) then return end
-  local primary = frame:GetPrimaryTooltipData()
-  if not isPublicTable(primary) or data ~= primary or not isPublicTable(data.lines) then return end
-  local title = data.lines[1]
-  if not isPublicTable(title) then return end
-  local name = title.leftText
-  if not isPublic(name) or type(name) ~= "string" then return end
-
-  local profession, rank = requirement(name)
-  if not profession then return end
+local function addRequirement(frame, profession, rank)
   local skill, unlearned = playerSkill(profession)
   local label = L[profession]
   added = true
@@ -119,4 +107,73 @@ TooltipDataProcessor.AddTooltipPostCall(objectType, function(frame, data)
   else
     frame:AddLine(L["%s %d / %d required"]:format(label, skill, rank))
   end
+end
+
+tooltip:HookScript("OnTooltipCleared", function() added = false end)
+
+-- Returns the tooltip's lines when it is safe to add one, else nil.
+local function primaryLines(frame, data, key)
+  if frame ~= tooltip or added or frame:IsForbidden() or frame.ShownAsMapIcon
+      or not Q.Get(key) or not isPublicTable(data) then return end
+  local primary = frame:GetPrimaryTooltipData()
+  if not isPublicTable(primary) or data ~= primary or not isPublicTable(data.lines) then return end
+  return data.lines
+end
+
+TooltipDataProcessor.AddTooltipPostCall(objectType, function(frame, data)
+  local lines = primaryLines(frame, data, "gatheringSkillRequirements")
+  local title = lines and lines[1]
+  if not isPublicTable(title) then return end
+  local name = title.leftText
+  if not isPublic(name) or type(name) ~= "string" then return end
+
+  local profession, rank = requirement(name)
+  if not profession then return end
+  addRequirement(frame, profession, rank)
 end)
+
+-- Classic rule: 1 up to level 10, 10 per level up to 20, then five times the level.
+local function skinningRank(level)
+  if not isPublic(level) or type(level) ~= "number" or level < 1 then return end
+  if level <= 10 then return 1 end
+  if level <= 20 then return (level - 10) * 10 end
+  return level * 5
+end
+
+local skinnableTypes = { [1] = true, [2] = true } -- Beast, Dragonkin
+local function isSkinnableType(unit)
+  local name, id = UnitCreatureType(unit)
+  if not (isPublic(name) and isPublic(id)) then return end
+  if type(id) == "number" then return skinnableTypes[id] end
+  -- shortcut: older clients only return a localized name, matched via C_CreatureInfo; skip if absent.
+  local info = C_CreatureInfo and C_CreatureInfo.GetCreatureTypeInfo
+  if not (info and name) then return end
+  for typeID in pairs(skinnableTypes) do
+    local entry = info(typeID)
+    if isPublicTable(entry) and entry.name == name then return true end
+  end
+end
+
+local function hasLine(lines, text)
+  for _, line in ipairs(lines) do
+    if isPublicTable(line) and isPublic(line.leftText) and line.leftText == text then return true end
+  end
+end
+
+local unitType = Enum.TooltipDataType.Unit
+if unitType and UnitLevel and UnitIsDead and UnitCreatureType and UnitPlayerControlled and UnitIsFriend then
+  TooltipDataProcessor.AddTooltipPostCall(unitType, function(frame, data)
+    local lines = primaryLines(frame, data, "skinningSkillRequirements")
+    if not lines then return end
+    local _, unit = frame:GetUnit()
+    if not isPublic(unit) or not unit or UnitPlayerControlled(unit) or UnitIsFriend("player", unit) then return end
+    -- Corpses: trust Blizzard's "Skinnable" line (covers looted and non-beast corpses).
+    if UnitIsDead(unit) then
+      if not (UNIT_SKINNABLE_LEATHER and hasLine(lines, UNIT_SKINNABLE_LEATHER)) then return end
+    elseif not isSkinnableType(unit) then
+      return
+    end
+    local rank = skinningRank(UnitLevel(unit))
+    if rank then addRequirement(frame, "Skinning", rank) end
+  end)
+end

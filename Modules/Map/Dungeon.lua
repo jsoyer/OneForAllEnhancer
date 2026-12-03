@@ -1,6 +1,7 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL.Get("dungeonQuestLinks")) then return end
+local function N(s) return s end -- marks a text that is translated where it is shown
 local UI, L, RT = FLT.UI, FLT.L, FLT.RunTracker
 
 local function findInView(frame, match)
@@ -132,7 +133,7 @@ hooksecurefunc(RT, "Paint", function()
         button:SetScript("OnEnter", function(self)
           GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
           GameTooltip:AddLine(self.mark.quest.name)
-          GameTooltip:AddLine(L[self.mark.active and "In log" or "Missing"], self.text:GetTextColor())
+          GameTooltip:AddLine(L[self.mark.active and N"In log" or N"Missing"], self.text:GetTextColor())
           GameTooltip:Show()
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)

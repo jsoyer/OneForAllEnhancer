@@ -6,7 +6,7 @@ local get = SB.Get
 local main, secondary
 local warning = { 1, 0.30, 0.10 }
 local white = { 1, 1, 1 }
-local segmentTexture = "Interface\\AddOns\\OneForAllEnhancer\\ShieldSegment"
+local segmentTexture = "Interface\\AddOns\\OneForAllEnhancer\\Assets\\ShieldSegment"
 
 local function placeSegment(texture, frame, x, y, width, height, angle)
   texture:SetTexture(segmentTexture)

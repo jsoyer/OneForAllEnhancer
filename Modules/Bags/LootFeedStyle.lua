@@ -4,10 +4,11 @@ if not FLT then return end
 
 local Q = FLT.QoL
 local key = "lootFeedTextStyle"
+local function N(s) return s end -- marks a text that is translated where it is shown
 enhancer.LootFeedStyles = {
-  { key = "standard", label = "Standard outline" },
-  { key = "thin", label = "Thin outline" },
-  { key = "shadow", label = "Shadow only" },
+  { key = "standard", label = N"Standard outline" },
+  { key = "thin", label = N"Thin outline" },
+  { key = "shadow", label = N"Shadow only" },
 }
 
 local blankTexture = "Interface\\AddOns\\" .. addon .. "\\Assets\\LootFeedBlank.tga"

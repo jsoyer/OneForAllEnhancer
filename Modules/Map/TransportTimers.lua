@@ -1,6 +1,7 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
+local function N(s) return s end -- marks a text that is translated where it is shown
 
 local data = enhancer.TransportData
 local Q, L, UI = FLT.QoL, FLT.L, FLT.UI
@@ -140,7 +141,7 @@ local function countdown(stop, saved, now, peers)
   local seconds = math.ceil(left)
   local time = ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
   if confirmed[route.id] ~= sighting or route.estimated then time = "~" .. time end
-  local message = docked and "Departs in %s" or "Arrives in %s"
+  local message = docked and N"Departs in %s" or N"Arrives in %s"
   return (L[message] or message):format(time), 1 - left / duration
 end
 

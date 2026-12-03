@@ -8,14 +8,6 @@ local _, playerToken, playerClass = UnitClass("player")
 playerClass = tonumber(playerClass)
 local refresh, due = FLT.RefreshTrainerSpells, FLT.TrainerSpellsDue
 local unknown = "|cff9d9d9d?|r"
-local costHelp = {
-  enUS = "These are the trainers' base prices. The exact price (with your reputation discount) is filled in when you open your class trainer.",
-  deDE = "Das sind die Grundpreise der Lehrer. Der genaue Preis (mit deinem Rufrabatt) wird eingetragen, wenn du deinen Klassenlehrer öffnest.",
-  frFR = "Ce sont les prix de base des maîtres. Le prix exact (avec votre remise de réputation) est rempli quand vous ouvrez votre maître de classe.",
-  esES = "Estos son los precios base de los instructores. El precio exacto (con tu descuento por reputación) se rellena cuando abres tu instructor de clase.",
-  ptBR = "Estes são os preços base dos instrutores. O preço exato (com seu desconto de reputação) é preenchido quando você abre seu instrutor de classe.",
-  ruRU = "Это базовые цены учителей. Точная цена с учётом скидки за репутацию появится, когда вы откроете окно учителя класса.",
-}
 
 local function learnedTalents(catalog)
   local book = C_SpellBook
@@ -103,8 +95,7 @@ local function updateLegend(frame)
         if not legend:IsShown() then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["Costs"], 1, 0.82, 0)
-        local locale = FLT.Language and FLT.Language()
-        GameTooltip:AddLine(costHelp[locale] or costHelp.enUS, 1, 1, 1, true)
+        GameTooltip:AddLine(L["These are the trainers' base prices. The exact price (with your reputation discount) is filled in when you open your class trainer."], 1, 1, 1, true)
         GameTooltip:Show()
       end)
       break

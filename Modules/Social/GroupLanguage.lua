@@ -5,11 +5,12 @@ if not (FLT and comms) then return end
 local Q, L = FLT.QoL, FLT.L
 local shareKey, showKey = "shareGroupLanguage", "showGroupLanguage"
 local requestTopic, statusTopic = "LangRequest", "LangStatus"
+local function N(s) return s end -- marks a text that is translated where it is shown
 local languages = {
-  enUS = "English", enGB = "English", frFR = "French", deDE = "German",
-  esES = "Spanish", esMX = "Spanish", ptBR = "Portuguese", ptPT = "Portuguese",
-  itIT = "Italian", ruRU = "Russian", koKR = "Korean",
-  zhCN = "Simplified Chinese", zhTW = "Traditional Chinese",
+  enUS = N"English", enGB = N"English", frFR = N"French", deDE = N"German",
+  esES = N"Spanish", esMX = N"Spanish", ptBR = N"Portuguese", ptPT = N"Portuguese",
+  itIT = N"Italian", ruRU = N"Russian", koKR = N"Korean",
+  zhCN = N"Simplified Chinese", zhTW = N"Traditional Chinese",
 }
 local locale = GetLocale()
 local tooltipTypes = Enum and Enum.TooltipDataType

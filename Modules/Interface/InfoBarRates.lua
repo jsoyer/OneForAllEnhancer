@@ -3,6 +3,7 @@ local FLT = enhancer.OneForAll
 if FLT and not FLT.QoL.Get("infoBarRates") then return end
 local IB = FLT and FLT.InfoBar
 if not (IB and IB.ELEMENTS and IB.ORDER and IB.Refresh and FLT.UI.OpenDropDown) then return end
+local function N(s) return s end -- marks a text that is translated where it is shown
 
 local L, UI = FLT.L, FLT.UI
 local menuWidth = 150
@@ -125,9 +126,9 @@ local function menu(owner)
 end
 
 for _, element in ipairs({
-  {key = "enhancerXPPerHour", label = "XP per hour", icon = "Interface\\Icons\\INV_Misc_Book_09", text = xpText},
-  {key = "enhancerTimeToLevel", label = "Time to level", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", text = timeText},
-  {key = "enhancerGoldPerHour", label = "Gold per hour", icon = "Interface\\Icons\\INV_Misc_Coin_02", text = goldText},
+  {key = "enhancerXPPerHour", label = N"XP per hour", icon = "Interface\\Icons\\INV_Misc_Book_09", text = xpText},
+  {key = "enhancerTimeToLevel", label = N"Time to level", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", text = timeText},
+  {key = "enhancerGoldPerHour", label = N"Gold per hour", icon = "Interface\\Icons\\INV_Misc_Coin_02", text = goldText},
 }) do
   element.tick, element.click = true, menu
   IB.ELEMENTS[element.key] = element

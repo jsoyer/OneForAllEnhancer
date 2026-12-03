@@ -1,6 +1,7 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
+local function N(s) return s end -- marks a text that is translated where it is shown
 
 local Q = FLT.QoL
 local api = C_Minimap or {}
@@ -11,9 +12,9 @@ local getSpellName = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
 if not (count and info and set) then return end
 
 local options = {
-  {2383, "Find Herbs"},
-  {2580, "Find Minerals"},
-  {2481, "Find Treasure"},
+  {2383, N"Find Herbs"},
+  {2580, N"Find Minerals"},
+  {2481, N"Find Treasure"},
 }
 
 local function findSlot(spell)
