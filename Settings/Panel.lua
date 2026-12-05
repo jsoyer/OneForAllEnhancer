@@ -63,6 +63,8 @@ for _, spec in ipairs(UI.panels) do
           description = N"Additional settings and features for OneForAll." },
         { key = "restocking", label = N"Restock (Enhancer)", icon = "Interface\\Icons\\INV_Misc_Food_15",
           description = N"Keep supplies in your bags." },
+        { key = "buffer", label = N"Buffer (Enhancer)", icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
+          description = N"Buff yourself and your group with the mouse wheel." },
       }
       local extra, active = {}, nil
 

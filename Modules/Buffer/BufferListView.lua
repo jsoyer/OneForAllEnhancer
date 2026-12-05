@@ -1,0 +1,280 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+local B = enhancer.Buffer
+if not (FLT and B and FLT.UI and FLT.UI.FramedPanel and FLT.UI.CloseButton and FLT.UI.CardRow
+  and FLT.UI.AutoHideScrollBar and FLT.UI.GoldButton) then return end
+local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
+local function N(s) return s end
+
+-- The buff window, laid out like SmartBuff's options: a compact list on the left (on/off, icon, name) and, for the
+-- selected buff, who gets it on the right. The template picker on top chooses which template is edited.
+-- OneForAll draws checkboxes as switches (about 42 px wide), so icons and labels hang off the switch's right edge
+-- instead of fixed offsets; COLUMN fits switch + class icon + the longest class name
+local WIDTH, HEIGHT, LIST_WIDTH, ROW, COLUMN = 590, 420, 250, 24, 140
+local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
+local frame, child, rows, detail, selected, template = nil, nil, {}, nil, nil, nil
+local shown, dragging = {}, nil -- the listed buffs in order, and the row being dragged
+
+local function className(class)
+  return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class] or class
+end
+local function options(entry) return B.Options(entry, template) end
+local function checkbox(parent, size)
+  local box = FLT.SkinBlizz(CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate"))
+  box:SetSize(size, size)
+  return box
+end
+
+-- Paladin blessings and auras are chosen in the assignment window, not here.
+local function listed()
+  local list, PA = {}, enhancer.PaladinAssign
+  for _, entry in ipairs(B.List()) do
+    if not (PA and (entry.bless or entry.aura)) then list[#list + 1] = entry end
+  end
+  return list
+end
+
+-- Right side: a header, then the target checkboxes of the selected buff.
+local function makeDetail()
+  detail = CreateFrame("Frame", nil, frame)
+  detail:SetPoint("TOPLEFT", LIST_WIDTH + 30, -78)
+  detail:SetPoint("BOTTOMRIGHT", -14, 48)
+  UI.CardRow(detail)
+  detail.icon = detail:CreateTexture(nil, "ARTWORK")
+  detail.icon:SetSize(32, 32); detail.icon:SetPoint("TOPLEFT", 10, -10)
+  detail.name = FLT.NewFS(detail, nil, "OVERLAY", "GameFontNormal")
+  detail.name:SetPoint("LEFT", detail.icon, "RIGHT", 8, 0); detail.name:SetPoint("RIGHT", -8, 0)
+  detail.name:SetJustifyH("LEFT")
+  detail.head = FLT.NewFS(detail, nil, "OVERLAY", "GameFontDisableSmall")
+  detail.head:SetPoint("TOPLEFT", 12, -52); detail.head:SetText(L["Who gets it"])
+  detail.hint = FLT.NewFS(detail, nil, "OVERLAY", "GameFontDisableSmall")
+  detail.hint:SetPoint("TOPLEFT", 12, -70); detail.hint:SetText(L["Only on you."])
+  detail.boxes = {}
+  -- one checkbox with an optional class icon; read and write get the selected buff's options
+  local function add(key, text, x, y, read, write, coords)
+    local box = checkbox(detail, 20)
+    box:SetPoint("TOPLEFT", x, y)
+    local offset = 2
+    if coords then
+      local icon = box:CreateTexture(nil, "ARTWORK")
+      icon:SetSize(14, 14); icon:SetPoint("LEFT", box, "RIGHT", 4, 0)
+      icon:SetTexture(CLASS_ICONS); icon:SetTexCoord(unpack(coords))
+      offset = 22
+    end
+    box.label = FLT.NewFS(box, nil, "OVERLAY", "GameFontHighlightSmall")
+    box.label:SetPoint("LEFT", box, "RIGHT", offset, 0); box.label:SetText(text)
+    box.read = read
+    box:SetScript("OnClick", function(self)
+      if selected then write(options(selected), self:GetChecked() and true or false) end
+      B.RefreshList()
+    end)
+    detail.boxes[key] = box
+  end
+  add("self", L[N"Only me"], 10, -66, function(o) return o.selfOnly end, function(o, v) o.selfOnly = v end)
+  for i, class in ipairs(B.CLASSES) do
+    local column, line = (i - 1) % 2, math.floor((i - 1) / 2)
+    add(class, className(class), 10 + column * COLUMN, -90 - line * 22,
+      function(o) return o.classes[class] end, function(o, v) o.classes[class] = v end,
+      CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class])
+  end
+  add("PET", L[N"Pets"], 10 + (#B.CLASSES % 2) * COLUMN, -90 - math.floor(#B.CLASSES / 2) * 22,
+    function(o) return o.classes.PET end, function(o, v) o.classes.PET = v end)
+  add("mh", L[N"Main hand"], 10, -66, function(o) return o.mh end, function(o, v) o.mh = v end)
+  add("oh", L[N"Off hand"], 10, -88, function(o) return o.oh end, function(o, v) o.oh = v end)
+end
+
+local function refreshDetail()
+  if not selected then
+    detail.icon:SetTexture(nil)
+    detail.name:SetText(L["Select a buff on the left."])
+    detail.head:Hide(); detail.hint:Hide()
+    for _, box in pairs(detail.boxes) do box:Hide() end
+    return
+  end
+  local o, kind = options(selected), B.Kind(selected)
+  detail.icon:SetTexture(B.Icon(selected))
+  detail.name:SetText(B.Label(selected))
+  local items, group = selected.items ~= nil, kind == "group"
+  detail.head:SetShown(items or group)
+  detail.hint:SetShown(not (items or group))
+  for key, box in pairs(detail.boxes) do
+    local hand = key == "mh" or key == "oh"
+    local show = (items and hand) or (group and not hand)
+    box:SetShown(show)
+    if show then
+      box:SetChecked(box.read(o) and true or false)
+      -- classes don't matter while "Only me" is on
+      box:SetAlpha((group and key ~= "self" and o.selfOnly) and 0.4 or 1)
+    end
+  end
+end
+
+-- Dragging: the gap under the cursor (1 = above the first row, #shown + 1 = below the last).
+local function gapAtCursor()
+  local _, y = GetCursorPosition()
+  y = y / child:GetEffectiveScale()
+  local gap = math.floor(((child:GetTop() or y) - y) / ROW + 0.5) + 1
+  return math.max(1, math.min(gap, #shown + 1))
+end
+
+local function fullIndex(entry)
+  for index, other in ipairs(B.List()) do if other == entry then return index end end
+end
+
+-- Paladin entries are hidden here, so the gap is turned into a place in the full list before moving.
+function B.DropAt(entry, gap)
+  local target = shown[gap]
+  local index = target and fullIndex(target) or (fullIndex(shown[#shown]) + 1)
+  if index > fullIndex(entry) then index = index - 1 end
+  B.Move(entry, index)
+  B.RefreshList()
+end
+
+local function startDrag(row)
+  dragging = row
+  row:SetAlpha(0.5)
+  frame.marker:Show()
+  frame:SetScript("OnUpdate", function()
+    frame.marker:ClearAllPoints()
+    frame.marker:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(gapAtCursor() - 1) * ROW + 1)
+    frame.marker:SetPoint("RIGHT", child, "RIGHT")
+  end)
+end
+
+local function stopDrag(row)
+  if dragging ~= row then return end
+  dragging = nil
+  frame:SetScript("OnUpdate", nil)
+  frame.marker:Hide()
+  B.DropAt(row.entry, gapAtCursor())
+end
+
+local function makeRow(index)
+  local row = CreateFrame("Button", nil, child)
+  row:SetHeight(ROW - 2)
+  row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW)
+  row:SetPoint("RIGHT")
+  row.card = UI.CardRow(row)
+  row.check = checkbox(row, 20)
+  row.check:SetPoint("LEFT", 2, 0)
+  row.check:SetScript("OnClick", function(self)
+    options(row.entry).on = self:GetChecked() and true or false
+    selected = row.entry
+    B.RefreshList()
+  end)
+  row.icon = row:CreateTexture(nil, "ARTWORK")
+  row.icon:SetSize(18, 18); row.icon:SetPoint("LEFT", row.check, "RIGHT", 4, 0)
+  row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  row.name = FLT.NewFS(row, nil, "OVERLAY", "GameFontHighlightSmall")
+  row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0); row.name:SetPoint("RIGHT", -6, 0)
+  row.name:SetJustifyH("LEFT"); row.name:SetWordWrap(false)
+  row:SetScript("OnClick", function() selected = row.entry; B.RefreshList() end)
+  row:RegisterForDrag("LeftButton")
+  row:SetScript("OnDragStart", startDrag)
+  row:SetScript("OnDragStop", stopDrag)
+  rows[index] = row
+  return row
+end
+
+function B.RefreshList()
+  if not (frame and frame:IsShown()) then return end
+  local entries = listed()
+  shown = entries
+  for index, entry in ipairs(entries) do
+    local row = rows[index] or makeRow(index)
+    row.entry = entry
+    row.check:SetChecked(options(entry).on and true or false)
+    row.icon:SetTexture(B.Icon(entry))
+    row.name:SetText(B.Label(entry))
+    row:SetAlpha(B.Known(entry) and 1 or 0.45) -- not learned yet
+    row.card:SetSelected(entry == selected)
+    row:Show()
+  end
+  for index = #entries + 1, #rows do rows[index]:Hide() end
+  child:SetHeight(math.max(1, #entries * ROW))
+  for _, t in ipairs(B.TEMPLATES) do
+    if t.key == template then frame.picker:OverrideText(L[t.label]) end
+  end
+  refreshDetail()
+end
+
+-- The row of a buff, for tests and for opening the window on a buff.
+function B.ListRow(spellID)
+  for _, row in ipairs(rows) do
+    if row:IsShown() and row.entry and row.entry[1] == spellID then return row end
+  end
+end
+function B.ListDetail() return detail end
+
+local function create()
+  frame = CreateFrame("Frame", "OFAEnhancerBufferList", UIParent)
+  frame:SetSize(WIDTH, HEIGHT)
+  frame:SetFrameStrata("DIALOG")
+  frame:EnableMouse(true)
+  frame:SetMovable(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local x, y = self:GetCenter()
+    local px, py = UIParent:GetCenter()
+    Q.Set("bufferListPos", { math.floor(x - px), math.floor(y - py) })
+  end)
+  local pos = Q.Get("bufferListPos") or { 0, 0 }
+  frame:SetPoint("CENTER", UIParent, "CENTER", pos[1], pos[2])
+  UI.FramedPanel(frame)
+  local title = FLT.NewFS(frame, nil, "OVERLAY", "GameFontNormalLarge")
+  title:SetPoint("TOPLEFT", 14, -14)
+  title:SetText(L["Buffs"])
+  UI.CloseButton(frame, function() frame:Hide() end):SetPoint("TOPRIGHT", -10, -10)
+
+  local label = FLT.NewFS(frame, nil, "OVERLAY", "GameFontHighlightSmall")
+  label:SetPoint("TOPLEFT", 16, -50); label:SetText(L["Edit template"])
+  frame.picker = FLT.SkinBlizz(CreateFrame("DropdownButton", nil, frame, "WowStyle1DropdownTemplate"))
+  frame.picker:SetSize(140, 22)
+  frame.picker:SetPoint("LEFT", label, "RIGHT", 10, 0)
+  frame.picker:SetupMenu(function(_, menu)
+    for _, t in ipairs(B.TEMPLATES) do
+      menu:CreateRadio(L[t.label], function(key) return template == key end,
+        function(key) template = key; B.RefreshList() end, t.key)
+    end
+  end)
+
+  local scroll = FLT.SkinBlizz(CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate"))
+  scroll:SetPoint("TOPLEFT", 12, -78)
+  scroll:SetPoint("BOTTOMLEFT", 12, 48)
+  scroll:SetWidth(LIST_WIDTH)
+  child = CreateFrame("Frame", nil, scroll)
+  child:SetSize(LIST_WIDTH, 1)
+  scroll:SetScrollChild(child)
+  UI.AutoHideScrollBar(scroll)
+  -- where a dragged buff will land
+  frame.marker = child:CreateTexture(nil, "OVERLAY")
+  frame.marker:SetHeight(2)
+  frame.marker:SetColorTexture(1, 0.8, 0.34, 1)
+  frame.marker:Hide()
+  local hint = FLT.NewFS(frame, nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("BOTTOMRIGHT", -16, 20)
+  hint:SetText(L["Drag a buff to change the order."])
+  makeDetail()
+
+  local PA = enhancer.PaladinAssign
+  if PA and PA.Active() and PA.Toggle then
+    local blessings = UI.GoldButton(frame, L["Blessings..."], 120, 22, nil, 11)
+    blessings:SetPoint("BOTTOMLEFT", 14, 14)
+    blessings:SetScript("OnClick", PA.Toggle)
+  end
+  frame:SetScript("OnShow", B.RefreshList)
+  table.insert(UISpecialFrames, "OFAEnhancerBufferList") -- Escape closes it
+end
+
+function B.ShowList()
+  template = Q.Get("bufferTemplate")
+  if not frame then create() end
+  frame:Show()
+  B.RefreshList()
+end
+
+function B.ToggleList()
+  if frame and frame:IsShown() then frame:Hide() else B.ShowList() end
+end

@@ -6,9 +6,22 @@ local L = FLT.L
 -- Each Locales/<language>.lua puts a function into enhancer.LOCALES; only the chosen language's table is built.
 -- Russian.lua loads first, so "ruRU" is already one of OneForAll's languages here.
 local make = enhancer.LOCALES and enhancer.LOCALES[FLT.Language()]
-enhancer.LOCALES = nil
 if make then
   for key, value in pairs(make()) do L[key] = value end
+end
+
+-- Texts that stand next to names from the game client (spell names) follow the client's language, even when
+-- OneForAll is set to another one. English keys are the English texts; nil means OneForAll's language is the client's.
+local client = FLT.ClientLocale and FLT.ClientLocale() or "enUS"
+local clientTexts
+if client ~= FLT.Language() then
+  local makeClient = enhancer.LOCALES and enhancer.LOCALES[client]
+  clientTexts = makeClient and makeClient() or {}
+end
+enhancer.LOCALES = nil
+function enhancer.ClientText(key)
+  if clientTexts then return clientTexts[key] or key end
+  return L[key]
 end
 
 -- Buff thanks: Enhancer replaces OneForAll's short hint and explains its chat messages in the tooltip.

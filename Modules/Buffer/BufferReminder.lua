@@ -1,0 +1,83 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+local B = enhancer.Buffer
+if not (FLT and B) then return end
+local L, Q = FLT.L, FLT.QoL
+
+-- The reminder in the middle of the screen, as SmartBuff's splash: every 5 seconds while a buff is due it shows
+-- "<target> needs <icon> <buff>" (or how long the buff still lasts when it is renewed early) and fades out after 2.
+local EVERY, VISIBLE, ICON = 5, 2, 20
+local frame, last, moving = nil, -EVERY, false
+
+local function create()
+  frame = CreateFrame("MessageFrame", "OFAEnhancerBufferReminder", UIParent)
+  frame:SetSize(500, 100)
+  frame:SetFrameStrata("MEDIUM")
+  frame:SetFontObject(GameFontNormalHuge)
+  pcall(frame.SetInsertMode, frame, "TOP")
+  frame:SetFading(true)
+  frame:SetFadeDuration(VISIBLE)
+  frame:SetTimeVisible(VISIBLE)
+  frame:SetMovable(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local x, y = self:GetCenter()
+    local px, py = UIParent:GetCenter()
+    Q.Set("bufferReminderPos", { math.floor(x - px), math.floor(y - py) })
+  end)
+  local pos = Q.Get("bufferReminderPos") or { 0, 0 }
+  frame:SetPoint("CENTER", UIParent, "CENTER", pos[1], pos[2])
+end
+
+local function icon(cast)
+  local texture
+  if cast.item then
+    texture = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(cast.item)
+  else
+    texture = C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(cast.spell)
+  end
+  return texture and ("|T" .. texture .. ":" .. ICON .. ":" .. ICON .. ":1:0|t ") or ""
+end
+
+function B.ReminderText(cast)
+  local target, name
+  if cast.item then
+    target = cast.slot == 17 and L["Off hand"] or L["Main hand"]
+    name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(cast.item) or ("item:" .. cast.item)
+  else
+    target = UnitName(cast.unit) or cast.unit
+    name = cast.name
+  end
+  if cast.left then
+    return target .. "\n" .. L["Rebuff %s: %d sec left"]:format(icon(cast) .. name, math.floor(cast.left))
+  end
+  return L["%s needs %s"]:format(target, icon(cast) .. name)
+end
+
+-- Called by B.Refresh with the buff that is due (nil when none).
+function B.Remind(cast)
+  if moving or not (cast and Q.Get("bufferReminder")) then return end
+  local now = GetTime()
+  if now - last < EVERY then return end
+  last = now
+  if not frame then create() end
+  frame:AddMessage(B.ReminderText(cast), 1, 1, 1, 1)
+  if Q.Get("bufferReminderSound") then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
+end
+
+-- Unlocked, the reminder stays visible with a sample text and can be dragged; locking again fades it as usual.
+function B.MoveReminder()
+  if not frame then create() end
+  moving = not moving
+  frame:EnableMouse(moving)
+  frame:Clear()
+  if moving then
+    frame:SetTimeVisible(600)
+    frame:AddMessage(L["%s needs %s"]:format(UnitName("player") or "", L["Buffs"]) .. "\n" .. L["Drag to move."], 1, 1, 1, 1)
+  else
+    frame:SetTimeVisible(VISIBLE)
+  end
+  return moving
+end

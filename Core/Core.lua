@@ -64,6 +64,10 @@ local defaults = {
   lmFlightKnownColor = { 0.3, 1, 0.3 },
   lmFlightLockedColor = { 1, 0.45, 0.45 },
   lmFlightUnknownColor = { 0.8, 0.8, 0.8 },
+  buffer = false, bufferWheelUp = true, bufferWheelDown = true, bufferSkipCities = true, bufferTarget = true,
+  bufferRebuffTime = 60, bufferAutoTemplate = true, bufferTemplate = "solo",
+  bufferPaladinAutoOpen = false, bufferPaladinPos = { 0, 120 }, bufferPallyPower = true, bufferListPos = { 0, 0 },
+  bufferKey = "", bufferReminder = true, bufferReminderSound = false, bufferReminderPos = { 0, 0 },
 }
 for key, value in pairs(defaults) do Q.DEFAULTS[key] = value end
 
