@@ -8,7 +8,7 @@
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## SavedVariables: OneForAllEnhancerDungeonTimes
 ## DefaultState: enabled
-## Version: 1.1.6
+## Version: 1.1.7
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
@@ -39,6 +39,7 @@ Modules\NPCs\RareMapPins.lua
 Modules\NPCs\RareMapTooltip.lua
 Modules\Merchant\Restocking.lua
 Modules\Merchant\WishlistOverview.lua
+Modules\Merchant\KnownRecipes.lua
 Modules\Map\Flights.lua
 Modules\Tooltips\PlayerTalents.lua
 Modules\Tooltips\GatheringSkill.lua
@@ -52,6 +53,8 @@ Data\SpiritHealerLocations.lua
 Modules\Map\SpiritHealerPins.lua
 Modules\Social\PeerComms.lua
 Modules\Social\GroupLanguage.lua
+Modules\Social\DungeonRole.lua
+Modules\Social\GroupSearchFilter.lua
 Data\TransportData.lua
 Data\TransportWaypoints.lua
 Data\LiftTimings.lua

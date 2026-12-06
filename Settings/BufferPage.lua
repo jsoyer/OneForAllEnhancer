@@ -66,6 +66,7 @@ function Settings.pages.buffer(page)
   keyRow(page)
   page:option("bufferSkipCities", "Don't buff in cities", "Also in inns and other rest areas.")
   page:option("bufferTarget", "Buff your target first", "A friendly player you target is buffed before your group.")
+  page:option("bufferGroupOnly", "Buff group only", "Players outside your group are not buffed, even when you target them.")
   local rebuff = page:row("Rebuff time", "Seconds left on a buff before it is cast again.")
   page:slider(rebuff, 0, 600,
     function() return Q.Get("bufferRebuffTime") end, function(value) Q.Set("bufferRebuffTime", value) end, 5)
@@ -81,7 +82,7 @@ function Settings.pages.buffer(page)
   end
 
   page:heading("Template")
-  page:option("bufferAutoTemplate", "Switch template automatically", "Solo, party or raid, depending on your group.")
+  page:option("bufferAutoTemplate", "Switch template automatically", "Solo, party or raid, depending on your group and your role in it.")
   local templateRow = page:row("Template", "The buffs below belong to this template.")
   local picker = dropdown(templateRow, 150)
   local function showTemplate()

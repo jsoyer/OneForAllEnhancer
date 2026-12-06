@@ -48,10 +48,11 @@ for _, spec in ipairs(UI.panels) do
         FLT.Msg(L["OneForAll Enhancer could not attach to the Quality of Life panel."])
         return panel
       end
-      local entries, bottom = {}, nil
+      local entries, top, bottom = {}, nil, nil
       for _, entry in ipairs({nav:GetChildren()}) do
         if entry.key and entry.SetActive then
           local _, _, _, _, y = entry:GetPoint()
+          top = top and math.max(top, y) or y
           bottom = bottom and math.min(bottom, y) or y
           entries[#entries + 1] = entry
         end
@@ -198,10 +199,23 @@ for _, spec in ipairs(UI.panels) do
         showCount()
       end
 
-      for _, entry in ipairs(entries) do entry:HookScript("OnClick", hideExtra) end
-      local y = bottom - UI.NAV.step
+      local tabScroll = FLT.SkinBlizz(CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate"))
+      tabScroll:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, top)
+      tabScroll:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", UI.NAV.x, 4)
+      tabScroll:SetWidth(nav:GetWidth())
+      local tabList = CreateFrame("Frame", nil, tabScroll)
+      tabList:SetWidth(nav:GetWidth())
+      tabScroll:SetScrollChild(tabList)
+      for _, entry in ipairs(entries) do
+        local _, _, _, x, y = entry:GetPoint()
+        entry:SetParent(tabList)
+        entry:ClearAllPoints()
+        entry:SetPoint("TOPLEFT", tabList, "TOPLEFT", x, y - top)
+        entry:HookScript("OnClick", hideExtra)
+      end
+      local y = bottom - top - UI.NAV.step
       for _, page in ipairs(pages) do
-        page.entry, y = UI.NavEntry(nav, y, L[page.label], page.icon)
+        page.entry, y = UI.NavEntry(tabList, y, L[page.label], page.icon)
         extra[page.key] = page
         build(page)
         page.body:Hide()
@@ -216,6 +230,11 @@ for _, spec in ipairs(UI.panels) do
           page.body:Show()
         end)
       end
+      local lastTab = pages[#pages].entry
+      local _, _, _, _, lastY = lastTab:GetPoint()
+      tabList:SetHeight(-lastY + lastTab:GetHeight() + 4)
+      UI.PlaceScrollBar(tabScroll)
+      UI.WheelStep(tabScroll, UI.NAV.step)
 
       local select = UI.QoLSelect
       UI.QoLSelect = function(key)

@@ -5,6 +5,7 @@ if not FLT then return end
 local Q = FLT.QoL
 local lockIcons = setmetatable({}, { __mode = "k" })
 local hookedGroups = {}
+local hookedFrames
 
 local function liveBagCache(button)
   local addon = _G.Bagnon
@@ -36,22 +37,30 @@ local function installLockIcons(group)
   if InCombatLockdown() then return end
   for _, button in ipairs(group.buttons) do
     if not lockIcons[button] and type(button.GetBagInfo) == "function" then
-      -- BagBrother's full-slot marker can cover the stack count in edit mode.
+      -- Blizzard draws the stack count on ARTWORK, above the item icon on BORDER.
       if button.LockedMarker then
-        button.LockedMarker:SetDrawLayer("OVERLAY", -1)
+        button.LockedMarker:SetDrawLayer("ARTWORK", -1)
       end
       local icon = button:CreateTexture(nil, "OVERLAY", nil, 7)
       icon:SetAtlas("legionmission-lock")
       icon:SetSize(12, 12)
       icon:SetPoint("TOPLEFT", 1, -1)
       lockIcons[button] = icon
-      if type(button.UpdateIgnored) == "function" then
-        hooksecurefunc(button, "UpdateIgnored", updateLockIcon)
+      local refresh = type(button.UpdateEdit) == "function" and "UpdateEdit" or "UpdateIgnored"
+      if type(button[refresh]) == "function" then
+        hooksecurefunc(button, refresh, updateLockIcon)
       end
       button:HookScript("PostClick", altClickLock)
     end
     if lockIcons[button] then updateLockIcon(button) end
   end
+end
+
+local function refreshShownGroup(frames, id)
+  if id ~= "inventory" and not (id == "bank" and _G.Bagnon.IsForever) then return end
+  local frame = frames:Get(id)
+  local group = frame and rawget(frame, "ItemGroup")
+  if group then installLockIcons(group) end
 end
 
 local function watchLockIcons(addon, id, class)
@@ -60,9 +69,7 @@ local function watchLockIcons(addon, id, class)
     hooksecurefunc(class, "Layout", installLockIcons)
     hookedGroups[class] = true
   end
-  local frame = addon.Frames:Get(id)
-  local group = frame and rawget(frame, "ItemGroup")
-  if group then installLockIcons(group) end
+  refreshShownGroup(addon.Frames, id)
 end
 
 local function apply()
@@ -70,6 +77,11 @@ local function apply()
   enhancer.ApplyBagnonSort()
   local addon = _G.Bagnon
   if not (addon and addon.Frames) then return end
+  if hookedFrames ~= addon.Frames and type(addon.Frames.Show) == "function" then
+    -- The first Show can create the grid before it is stored on the frame.
+    hooksecurefunc(addon.Frames, "Show", refreshShownGroup)
+    hookedFrames = addon.Frames
+  end
   watchLockIcons(addon, "inventory", addon.InventoryItemGroup)
   if addon.IsForever then watchLockIcons(addon, "bank", addon.BankItemGroup) end
 end

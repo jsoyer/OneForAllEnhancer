@@ -9,7 +9,12 @@ local function N(s) return s end -- marks a text that is translated where it is 
 -- units outer (target, you and your pet, then party or raid), buffs inner, first missing buff wins.
 local B = {}
 enhancer.Buffer = B
-B.TEMPLATES = { { key = "solo", label = N"Solo" }, { key = "party", label = N"Party" }, { key = "raid", label = N"Raid" } }
+-- party and raid are the damage templates, so their saved buffs survive; a role template starts as a copy of its base
+B.TEMPLATES = { { key = "solo", label = N"Solo" },
+  { key = "partyTank", label = N"Party (Tank)", base = "party" }, { key = "party", label = N"Party (DD)" },
+  { key = "partyHeal", label = N"Party (Heal)", base = "party" },
+  { key = "raidTank", label = N"Raid (Tank)", base = "raid" }, { key = "raid", label = N"Raid (DD)" },
+  { key = "raidHeal", label = N"Raid (Heal)", base = "raid" } }
 B.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 local FAMILY_LABELS = { [2862] = N"Sharpening Stones", [3239] = N"Weightstones", [20745] = N"Mana Oils",
   [20744] = N"Wizard Oils" }
@@ -49,10 +54,44 @@ end
 function B.Key(entry) return entry.items and ("item:" .. entry.items[1]) or ("spell:" .. entry[1]) end
 function B.Kind(entry) return entry.kind or entry[2] end
 
+function B.CanSetRebuffTime(entry)
+  local kind = B.Kind(entry)
+  return (kind == "group" or kind == "self") and not (entry.aura or entry.pet or entry.conjure)
+end
+
+local function validRebuffTime(seconds)
+  return type(seconds) == "number" and seconds >= 0 and seconds <= 600 and seconds == math.floor(seconds)
+end
+
+function B.GetRebuffTime(entry)
+  local timers = Q.Get("bufferRebuffTimes")
+  local character = type(timers) == "table" and timers[UnitGUID("player")]
+  local seconds = type(character) == "table" and character[B.Key(entry)]
+  if validRebuffTime(seconds) then return seconds end
+end
+
+function B.SetRebuffTime(entry, seconds)
+  if seconds ~= nil and not validRebuffTime(seconds) then return false end
+  local guid = UnitGUID("player")
+  if not guid or not B.CanSetRebuffTime(entry) then return false end
+  if B.GetRebuffTime(entry) == seconds then return true end
+  local saved = Q.Get("bufferRebuffTimes")
+  local timers = type(saved) == "table" and CopyTable(saved) or {}
+  local character = type(timers[guid]) == "table" and timers[guid] or {}
+  character[B.Key(entry)] = seconds
+  timers[guid] = next(character) and character or nil
+  Q.Set("bufferRebuffTimes", timers)
+  return true
+end
+
 function B.Options(entry, template)
   local templates = B.Settings().templates
   template = template or Q.Get("bufferTemplate")
-  templates[template] = templates[template] or {}
+  if not templates[template] then
+    local base
+    for _, t in ipairs(B.TEMPLATES) do if t.key == template then base = t.base and templates[t.base] end end
+    templates[template] = base and CopyTable(base) or {}
+  end
   local key = B.Key(entry)
   local options = templates[template][key]
   if not options then
@@ -294,7 +333,8 @@ local function due(unit, entry)
   if expires <= 0 then return false end -- no timer: permanent or unknown, still up
   -- half the duration at most, so a 30 second seal is not recast all the time
   local left = expires - GetTime()
-  return left <= math.min(Q.Get("bufferRebuffTime") or 0, duration / 2), left
+  local threshold = B.GetRebuffTime(entry) or Q.Get("bufferRebuffTime") or 0
+  return left <= math.min(threshold, duration / 2), left
 end
 
 local function ready(id)
@@ -390,7 +430,8 @@ end
 
 local function units()
   local found = {}
-  if Q.Get("bufferTarget") and UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") then
+  if Q.Get("bufferTarget") and UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player")
+    and (not Q.Get("bufferGroupOnly") or UnitInParty("target") or UnitInRaid("target")) then
     found[1] = "target"
   end
   found[#found + 1] = "player"
@@ -421,11 +462,21 @@ function B.Next(checkRange)
   end
 end
 
+-- The role Blizzard shows on the group frames, as PlateCanvas reads it; without one you count as damage.
+B.ROLE_SUFFIX = { TANK = "Tank", HEALER = "Heal" }
+function B.PlayerRole()
+  local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player")
+  if role and role ~= "NONE" then return role end
+  if GetPartyAssignment and GetPartyAssignment("MAINTANK", "player") then return "TANK" end
+  if GetTalentGroupRole and GetActiveTalentGroup then return GetTalentGroupRole(GetActiveTalentGroup()) or "DAMAGER" end
+  return "DAMAGER"
+end
+
 -- Solo, party or raid, as SmartBuff switches its templates. Battlegrounds and raid instances use the raid template.
 function B.AutoTemplate()
   local _, kind = IsInInstance()
-  if IsInRaid() or kind == "raid" or kind == "pvp" then return "raid" end
-  if IsInGroup() then return "party" end
+  if IsInRaid() or kind == "raid" or kind == "pvp" then return "raid" .. (B.ROLE_SUFFIX[B.PlayerRole()] or "") end
+  if IsInGroup() then return "party" .. (B.ROLE_SUFFIX[B.PlayerRole()] or "") end
   return "solo"
 end
 

@@ -13,7 +13,7 @@ local function N(s) return s end
 local WIDTH, HEIGHT, LIST_WIDTH, ROW, COLUMN = 590, 420, 250, 24, 140
 local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
 local frame, child, rows, detail, selected, template = nil, nil, {}, nil, nil, nil
-local shown, dragging = {}, nil -- the listed buffs in order, and the row being dragged
+local shown, reorderable, dragging, editing = {}, 0, nil, nil
 
 local function className(class)
   return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class] or class
@@ -25,13 +25,23 @@ local function checkbox(parent, size)
   return box
 end
 
--- Paladin blessings and auras are chosen in the assignment window, not here.
 local function listed()
-  local list, PA = {}, enhancer.PaladinAssign
+  local list, blessings, PA = {}, {}, enhancer.PaladinAssign
   for _, entry in ipairs(B.List()) do
-    if not (PA and (entry.bless or entry.aura)) then list[#list + 1] = entry end
+    if PA and (entry.bless or entry.aura) then
+      if entry.bless then blessings[#blessings + 1] = entry end
+    else
+      list[#list + 1] = entry
+    end
   end
-  return list
+  local count = #list
+  for _, entry in ipairs(blessings) do list[#list + 1] = entry end
+  return list, count
+end
+
+local function showRebuffTime(field, entry)
+  local time = entry and B.GetRebuffTime(entry)
+  field:SetText(time ~= nil and tostring(time) or "")
 end
 
 -- Right side: a header, then the target checkboxes of the selected buff.
@@ -49,6 +59,41 @@ local function makeDetail()
   detail.head:SetPoint("TOPLEFT", 12, -52); detail.head:SetText(L["Who gets it"])
   detail.hint = FLT.NewFS(detail, nil, "OVERLAY", "GameFontDisableSmall")
   detail.hint:SetPoint("TOPLEFT", 12, -70); detail.hint:SetText(L["Only on you."])
+  local timer = CreateFrame("Frame", nil, detail)
+  timer:SetHeight(49)
+  timer:SetPoint("BOTTOMLEFT", 12, 8)
+  timer:SetPoint("BOTTOMRIGHT", -12, 8)
+  detail.timer = timer
+  local label = FLT.NewFS(timer, nil, "OVERLAY", "GameFontHighlightSmall")
+  label:SetPoint("LEFT", 0, 10)
+  label:SetText(L["Rebuff time"])
+  local field = FLT.SkinBlizz(CreateFrame("EditBox", nil, timer, "InputBoxTemplate"))
+  field:SetSize(55, 22)
+  field:SetPoint("RIGHT", -2, 10)
+  field:SetAutoFocus(false)
+  field:SetNumeric(true)
+  detail.rebuffTime = field
+  local hint = FLT.NewFS(timer, nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -6)
+  hint:SetText(L["Seconds. Leave blank for the global setting."])
+  field:SetScript("OnEditFocusGained", function() editing = selected end)
+  field:SetScript("OnEditFocusLost", function(self)
+    if editing then
+      local input = self:GetText()
+      if input == "" then
+        B.SetRebuffTime(editing, nil)
+      elseif input:match("^%d+$") then
+        B.SetRebuffTime(editing, tonumber(input))
+      end
+    end
+    editing = nil
+    showRebuffTime(self, selected)
+  end)
+  field:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  field:SetScript("OnEscapePressed", function(self)
+    editing = nil
+    self:ClearFocus()
+  end)
   detail.boxes = {}
   -- one checkbox with an optional class icon; read and write get the selected buff's options
   local function add(key, text, x, y, read, write, coords)
@@ -84,6 +129,10 @@ local function makeDetail()
 end
 
 local function refreshDetail()
+  local field = detail.rebuffTime
+  if editing and editing ~= selected then field:ClearFocus() end
+  detail.timer:SetShown(selected and B.CanSetRebuffTime(selected) or false)
+  if not editing then showRebuffTime(field, selected) end
   if not selected then
     detail.icon:SetTexture(nil)
     detail.name:SetText(L["Select a buff on the left."])
@@ -91,12 +140,13 @@ local function refreshDetail()
     for _, box in pairs(detail.boxes) do box:Hide() end
     return
   end
-  local o, kind = options(selected), B.Kind(selected)
+  local assigned = enhancer.PaladinAssign and selected.bless
+  local o, kind = not assigned and options(selected), B.Kind(selected)
   detail.icon:SetTexture(B.Icon(selected))
   detail.name:SetText(B.Label(selected))
-  local items, group = selected.items ~= nil, kind == "group"
+  local items, group = selected.items ~= nil, not assigned and kind == "group"
   detail.head:SetShown(items or group)
-  detail.hint:SetShown(not (items or group))
+  detail.hint:SetShown(not (assigned or items or group))
   for key, box in pairs(detail.boxes) do
     local hand = key == "mh" or key == "oh"
     local show = (items and hand) or (group and not hand)
@@ -114,23 +164,25 @@ local function gapAtCursor()
   local _, y = GetCursorPosition()
   y = y / child:GetEffectiveScale()
   local gap = math.floor(((child:GetTop() or y) - y) / ROW + 0.5) + 1
-  return math.max(1, math.min(gap, #shown + 1))
+  return math.max(1, math.min(gap, reorderable + 1))
 end
 
 local function fullIndex(entry)
   for index, other in ipairs(B.List()) do if other == entry then return index end end
 end
 
--- Paladin entries are hidden here, so the gap is turned into a place in the full list before moving.
+-- The assignment rows sit after the draggable rows.
 function B.DropAt(entry, gap)
-  local target = shown[gap]
-  local index = target and fullIndex(target) or (fullIndex(shown[#shown]) + 1)
+  if reorderable == 0 or (enhancer.PaladinAssign and entry.bless) then return end
+  local target = gap <= reorderable and shown[gap]
+  local index = target and fullIndex(target) or (fullIndex(shown[reorderable]) + 1)
   if index > fullIndex(entry) then index = index - 1 end
   B.Move(entry, index)
   B.RefreshList()
 end
 
 local function startDrag(row)
+  if row.assigned then return end
   dragging = row
   row:SetAlpha(0.5)
   frame.marker:Show()
@@ -155,6 +207,7 @@ local function makeRow(index)
   row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW)
   row:SetPoint("RIGHT")
   row.card = UI.CardRow(row)
+  row.assigned = false
   row.check = checkbox(row, 20)
   row.check:SetPoint("LEFT", 2, 0)
   row.check:SetScript("OnClick", function(self)
@@ -178,20 +231,24 @@ end
 
 function B.RefreshList()
   if not (frame and frame:IsShown()) then return end
-  local entries = listed()
-  shown = entries
-  for index, entry in ipairs(entries) do
+  shown, reorderable = listed()
+  for index, entry in ipairs(shown) do
     local row = rows[index] or makeRow(index)
     row.entry = entry
-    row.check:SetChecked(options(entry).on and true or false)
+    local assigned = index > reorderable
+    if assigned ~= row.assigned then
+      row.assigned = assigned
+      row.check:SetShown(not assigned)
+    end
+    if not row.assigned then row.check:SetChecked(options(entry).on and true or false) end
     row.icon:SetTexture(B.Icon(entry))
     row.name:SetText(B.Label(entry))
     row:SetAlpha(B.Known(entry) and 1 or 0.45) -- not learned yet
     row.card:SetSelected(entry == selected)
     row:Show()
   end
-  for index = #entries + 1, #rows do rows[index]:Hide() end
-  child:SetHeight(math.max(1, #entries * ROW))
+  for index = #shown + 1, #rows do rows[index]:Hide() end
+  child:SetHeight(math.max(1, #shown * ROW))
   for _, t in ipairs(B.TEMPLATES) do
     if t.key == template then frame.picker:OverrideText(L[t.label]) end
   end

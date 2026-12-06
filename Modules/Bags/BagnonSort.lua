@@ -1,11 +1,58 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
-if not FLT then return end
+if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.QoL.On) then return end
 
 local Q = FLT.QoL
 local addon, active
 local nativeSort = {}
 local reagentFamily = 0x80000 -- Bagnon's family for the reagent bag.
+local function N(s) return s end
+local groups = {
+  { "hearthstone", N"Hearthstone" },
+  { "consumables", N"Consumables" },
+  { "weapons", N"Weapons" },
+  { "equipment", N"Armor and accessories" },
+  { "containers", N"Containers" },
+  { "reagents", N"Reagents" },
+  { "tradeGoods", N"Trade goods" },
+  { "recipes", N"Recipes" },
+  { "quest", N"Quest items" },
+  { "other", N"Miscellaneous" },
+  { "empty", N"Free slots" },
+  { "poor", N"Poor-quality items" },
+}
+local labels, classGroups = {}, {
+  [0] = "consumables", "containers", "weapons", [4] = "equipment",
+  [5] = "reagents", [7] = "tradeGoods", [9] = "recipes",
+}
+for _, group in ipairs(groups) do labels[group[1]] = group[2] end
+
+local function sortOrder()
+  local order, positions = {}, {}
+  local saved = Q.Get("bagnonSortOrder")
+  if type(saved) == "table" then
+    for _, key in ipairs(saved) do
+      if labels[key] and not positions[key] then
+        order[#order + 1] = key
+        positions[key] = #order
+      end
+    end
+  end
+  local customized = #order > 0
+  for _, group in ipairs(groups) do
+    local key = group[1]
+    if not positions[key] then
+      order[#order + 1] = key
+      positions[key] = #order
+    end
+  end
+  return order, positions, customized
+end
+
+function enhancer.GetBagnonSortOrder()
+  local order, _, customized = sortOrder()
+  return order, labels, customized
+end
 
 local equipmentOrder = {
   INVTYPE_SHIELD = 3, INVTYPE_HEAD = 4, INVTYPE_SHOULDER = 5,
@@ -15,8 +62,7 @@ local equipmentOrder = {
   INVTYPE_BODY = 14, INVTYPE_TABARD = 14,
 }
 
-local function rank(item)
-  local _, _, _, equip, _, class, subclass = C_Item.GetItemInfoInstant(item.itemID)
+local function rank(item, equip, class, subclass)
   if item.itemID == 6948 then return 0, 0, 0, 0 end
   if class == 0 then
     local price = select(11, C_Item.GetItemInfo(item.itemID)) or 0
@@ -37,6 +83,7 @@ local function rank(item)
 end
 
 local function compare(a, b)
+  if a.group ~= b.group then return a.group < b.group end
   if a.poor ~= b.poor then return not a.poor end
   for i = 1, 4 do
     if a[i] ~= b[i] then
@@ -60,10 +107,21 @@ local function compare(a, b)
 end
 
 local function arrange(order, slots)
+  local _, positions, customized = sortOrder()
   local ranked = {}
   for i, item in ipairs(order) do
-    ranked[i] = { rank(item) }
-    ranked[i].item, ranked[i].poor = item, item.quality == 0
+    local _, _, _, equip, _, class, subclass = C_Item.GetItemInfoInstant(item.itemID)
+    local entry = { rank(item, equip, class, subclass) }
+    entry.item, entry.poor = item, item.quality == 0
+    if customized then
+      local group
+      if class == 12 or item.class == 12 then group = "quest"
+      elseif entry.poor then group = "poor"
+      elseif item.itemID == 6948 then group = "hearthstone"
+      else group = classGroups[class or item.class] or "other" end
+      entry.group = positions[group]
+    end
+    ranked[i] = entry
   end
   table.sort(ranked, compare)
 
@@ -71,7 +129,9 @@ local function arrange(order, slots)
   local destinations = {}
   for i, entry in ipairs(ranked) do
     order[i] = entry.item
-    destinations[i] = slots[entry.poor and i + gap or i]
+    local afterGap = entry.poor
+    if customized then afterGap = entry.group > positions.empty end
+    destinations[i] = slots[afterGap and i + gap or i]
   end
   return order, destinations
 end
@@ -152,3 +212,7 @@ function enhancer.ApplyBagnonSort()
   updateSortMode(addon.Inventory, enabled)
   if addon.IsForever then updateSortMode(addon.Bank, enabled) end
 end
+
+Q.On("bagnonSortOrder", function()
+  if active and supportedFrame(addon.Sorting.target) then addon.Sorting:Stop() end
+end)

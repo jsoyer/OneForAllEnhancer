@@ -169,14 +169,14 @@ local function usableAtLevel(id, item, level)
   return item.level <= level and (item.kind ~= "bandage" or not itemUsable or itemUsable(id))
 end
 
-local function merchantStock(level, cache, skipped)
+local function merchantStock(level, cache)
   local stock, waiting = {}, false
   local catalog
   for index = 1, merchantCount() do
     local id = merchantItem(index)
     local item = id and itemDetails(id, cache)
     if item then
-      local price, bundle, available, buyable, usable, extended = offer(index)
+      local price, bundle, available, _, usable, extended = offer(index)
       if not price or not bundle then waiting = true end
       if price and price >= 0 and bundle and bundle > 0 and not extended then
         catalog = catalog or R.Settings(true).items
@@ -184,7 +184,7 @@ local function merchantStock(level, cache, skipped)
         if not known or known.name ~= item.name or known.level ~= item.level or known.kind ~= item.kind then
           catalog[id] = {kind = item.kind, name = item.name, level = item.level}
         end
-        if not skipped[index] and usableAtLevel(id, item, level) and available ~= 0 and buyable ~= false and usable ~= false then
+        if usableAtLevel(id, item, level) and available ~= 0 and usable ~= false then
           stock[#stock + 1] = {id = id, index = index, item = item}
         end
       end
@@ -242,6 +242,7 @@ local function heldCount(row, bags, selected)
   local total = 0
   for id, item in pairs(bags) do
     if item.kind == wanted.kind and item.family == wanted.family and item.tier >= wanted.tier then
+      if item.tier > wanted.tier and (wanted.kind == "food" or wanted.kind == "drink") then return nil end
       total = total + itemCount(id)
     end
   end
@@ -255,11 +256,10 @@ local function buy(row, shortfall)
   local limit = GetMerchantItemMaxStack and GetMerchantItemMaxStack(row.index)
   if not limit or limit < 1 then limit = row.item.maxStack or bundle end
   local units = itemQuantities and 1 or bundle
-  local quantity = math.min(math.ceil(shortfall / units), math.floor(limit / units))
+  local required = math.ceil(shortfall / units)
+  if price > 0 and required > math.floor(GetMoney() * bundle / (price * units)) then return end
+  local quantity = math.min(required, math.floor(limit / units))
   if available and available >= 0 then quantity = math.min(quantity, available * bundle / units) end
-  if price > 0 then
-    quantity = math.min(quantity, math.floor(GetMoney() * bundle / (price * units)))
-  end
   if quantity <= 0 then return end
   if not itemQuantities and bundle > 1 then quantity = 1 end
   buyItem(row.index, quantity)
@@ -290,7 +290,7 @@ function R.Open(paused, ready)
     end
 
     local level = UnitLevel("player")
-    local stock, waiting = merchantStock(level, cache, skipped)
+    local stock, waiting = merchantStock(level, cache)
     if waiting then
       if GetTime() < deadline then C_Timer.After(0.25, step) end
       return
@@ -324,7 +324,8 @@ function R.Open(paused, ready)
       if target > 0 and not settings[kind .. "Off"] then -- switched off by its icon on the Restock page
         for _, row in ipairs(choices(stock, kind, selected, ammo)) do
           local total = heldCount(row, bags, selected)
-          if total < target then
+          -- Keep skipped offers in the ranking so a lower tier cannot replace them.
+          if total and total < target and not skipped[row.index] then
             local before = itemCount(row.id)
             local bought = buy(row, target - total)
             if bought then

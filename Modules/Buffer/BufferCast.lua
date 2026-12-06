@@ -119,6 +119,10 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_
   "GROUP_ROSTER_UPDATE", "ZONE_CHANGED_NEW_AREA", "SPELLS_CHANGED", "UNIT_SPELLCAST_FAILED" }) do
   owner:RegisterEvent(event)
 end
+-- role changes switch the template; pcall because a client without these events throws on registering them
+for _, event in ipairs({ "PLAYER_ROLES_ASSIGNED", "ACTIVE_TALENT_GROUP_CHANGED" }) do
+  pcall(owner.RegisterEvent, owner, event)
+end
 
 Q.On("buffer", start)
 local function rebind() if bound then bind(true) end end

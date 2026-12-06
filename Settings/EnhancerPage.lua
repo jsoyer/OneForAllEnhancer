@@ -5,6 +5,79 @@ if not (FLT and Settings) then return end
 local function N(s) return s end -- marks a text that is translated where it is shown
 local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
 
+local function bagnonSortSettings(page)
+  local key = "bagnonBlizzardStyleSort"
+  local refresh
+  page:checkbox("Blizzard-style Bagnon sorting", "Use Blizzard-style ordering with Bagnon's slot locks in your bags and personal bank.", nil,
+    function() return Q.Get(key) end, function(value)
+      Q.Set(key, value)
+      if refresh then refresh() end
+    end)
+  if not enhancer.GetBagnonSortOrder then return end
+
+  local holder = page:row("Sort order", "Reorder groups and free slots for the next Bagnon sort.", 16)
+  local edit = UI.GoldButton(holder, L["Edit"], 110, 22)
+  edit:SetPoint("RIGHT", -10, 0)
+  local opened, rows, order = false, {}
+  local finish = page:collapsible(function() return opened end)
+  local function move(index, offset)
+    if not opened or not Q.Get(key) or not order[index + offset] then return end
+    order[index], order[index + offset] = order[index + offset], order[index]
+    Q.Set("bagnonSortOrder", order)
+    refresh()
+  end
+  local function editorRow()
+    local blank = ""
+    local row = page:row(blank, nil, 16)
+    -- The editor's changing labels are reached via the searchable Sort order row.
+    page.rows[#page.rows] = nil
+    return row
+  end
+  for index in ipairs(enhancer.GetBagnonSortOrder()) do
+    local row = editorRow()
+    local up = UI.GoldButton(row, L["Move up"], 96, 22)
+    local down = UI.GoldButton(row, L["Move down"], 96, 22)
+    down:SetPoint("RIGHT", -10, 0)
+    up:SetPoint("RIGHT", down, "LEFT", -4, 0)
+    up:SetScript("OnClick", function() move(index, -1) end)
+    down:SetScript("OnClick", function() move(index, 1) end)
+    rows[index] = { title = row.title, up = up, down = down }
+  end
+  local resetRow = editorRow()
+  local reset = UI.GoldButton(resetRow, L["Restore default order"], 190, 22)
+  reset:SetPoint("RIGHT", -10, 0)
+  reset:SetScript("OnClick", function()
+    Q.Set("bagnonSortOrder", {})
+    refresh()
+  end)
+  finish()
+
+  refresh = function()
+    local enabled = not not Q.Get(key)
+    if not enabled then opened = false end
+    edit:SetEnabled(enabled)
+    if opened then
+      local labels, customized
+      order, labels, customized = enhancer.GetBagnonSortOrder()
+      reset:SetEnabled(customized)
+      for index, row in ipairs(rows) do
+        row.title:SetText(L[labels[order[index]]])
+        row.up:SetEnabled(index > 1)
+        row.down:SetEnabled(index < #rows)
+      end
+    end
+    page.refreshLayout()
+  end
+  local function toggle()
+    if not Q.Get(key) then return end
+    opened = not opened
+    refresh()
+  end
+  edit:SetScript("OnClick", toggle)
+  holder:SetScript("OnClick", toggle)
+  page:addRefresher(refresh)
+end
+
 -- Main Enhancer page. Sections follow the folder layout under Modules\.
 function Settings.pages.enhancer(page)
   if enhancer.Skins then
@@ -35,12 +108,12 @@ function Settings.pages.enhancer(page)
   end
 
   page:heading("Interface")
-  page:option("infoBarRates", "Info Bar rate counters", "Adds XP per hour, time to level, and gold per hour to the Info Bar menu. Requires a UI reload.")
+  page:option("infoBarRates", "Info Bar rate counters", "Extends XP per hour and adds time to level and gold per hour. Requires a UI reload.")
   page:option("russianContentNames", "Russian game content names", "Use the Enhancer's translated names when the WoW client and OneForAll are set to Russian. Requires a UI reload.")
 
   page:heading("Bags & Loot")
   page:option("easyItemDestroy", "Easy item destroy", "Skip typing the confirmation text when destroying items. You still confirm with a click.")
-  page:option("bagnonBlizzardStyleSort", "Blizzard-style Bagnon sorting", "Use Blizzard-style ordering with Bagnon's slot locks in your bags and personal bank.")
+  bagnonSortSettings(page)
   page:option("bagnonAltClickLock", "Alt-click to lock Bagnon slots", "Alt-left-click a slot in your bags or personal bank to lock or unlock it for Bagnon's local sort.")
   page:option("bagnonLockIcons", "Show Bagnon slot padlocks", "Mark locked slots even outside Bagnon's lock mode.")
   page:option("lootFeedStyling", "Customize Loot Feed text", "Use the selected text style for the Loot Feed.")
@@ -69,6 +142,7 @@ function Settings.pages.enhancer(page)
   page:addRefresher(refreshStyle)
 
   page:heading("NPCs & Vendors")
+  page:option("merchantKnownRecipes", "Highlight learned recipes", "Marks recipes you already know in green at merchants.")
   page:option("trainerSpellEnhancements", "Class trainer spell details", "Adds spell costs, totals, and learned talent ranks. Requires a UI reload.")
   page:option("trainerTrainAll", "Train All button", "Adds a button to learn all available skills at a class trainer.")
   page:option("bookAlertDisableButton", "Book alert disable button", "Adds a button to turn off nearby book alerts. Requires a UI reload.")
@@ -104,6 +178,34 @@ function Settings.pages.enhancer(page)
   Settings.SetArrowsSection(page)
 
   page:heading("Dungeons")
+  local roles = {
+    { "TANK", N"Tank" },
+    { "HEALER", N"Heal" },
+    { "DAMAGER", N"DD" },
+  }
+  local refreshRole
+  local roleRow = page:checkbox("Default dungeon finder role",
+    "Preselects your role the first time you open Dungeon Finder after login or reload.", nil,
+    function() return Q.Get("defaultDungeonRoleEnabled") end,
+    function(value) Q.Set("defaultDungeonRoleEnabled", value); refreshRole() end)
+  local rolePicker = FLT.SkinBlizz(CreateFrame("DropdownButton", nil, roleRow, "WowStyle1DropdownTemplate"))
+  rolePicker:SetSize(140, 22)
+  rolePicker:SetPoint("RIGHT", -10, 0)
+  refreshRole = function()
+    rolePicker:SetShown(Q.Get("defaultDungeonRoleEnabled"))
+    local role = Q.Get("defaultDungeonRole")
+    for _, entry in ipairs(roles) do
+      if role == entry[1] then rolePicker:OverrideText(L[entry[2]]); break end
+    end
+  end
+  rolePicker:SetupMenu(function(_, menu)
+    for _, entry in ipairs(roles) do
+      menu:CreateRadio(L[entry[2]], function(role) return Q.Get("defaultDungeonRole") == role end,
+        function(role) Q.Set("defaultDungeonRole", role); refreshRole() end, entry[1])
+    end
+  end)
+  page:addRefresher(refreshRole)
+  page:option("groupSearchFilter", "Group finder filters", "Adds a menu to filter solo players by role and class in the group browser.")
   page:option("dungeonTimes", "Dungeon times", "Keeps completed dungeon times and averages for this character and your account. Requires a UI reload.")
   page:option("dungeonQuestLinks", "Dungeon boss quest links", "Adds boss quest markers and links to the dungeon quest list. Requires a UI reload.")
 
@@ -139,9 +241,11 @@ function Settings.pages.enhancer(page)
     end)
     page:addRefresher(refreshTracking)
   end
-  page:checkbox("Fade world map while moving", "Makes the world map transparent while your character moves.", nil,
-    function() return C_CVar.GetCVarBool("mapFade") end,
-    function(value) Q.Set("mapFadeWhileMoving", value) end)
+  if not (FLT.QoLExtras and FLT.QoLExtras.FadeSetup) then
+    page:checkbox("Fade world map while moving", "Makes the world map transparent while your character moves.", nil,
+      function() return C_CVar.GetCVarBool("mapFade") end,
+      function(value) Q.Set("mapFadeWhileMoving", value) end)
+  end
   page:option("nearbyTransportTimers", "Nearby transport timers", "Use observed and shared timings in OneForAll's boat and zeppelin timer, and show tram countdowns and your arrival time while riding.")
   page:option("mapTransportTimers", "Transport timers on the world map", "Show countdowns beside boat, airship, and tram pins from Map Landmarks.")
   page:option("liftTimers", "Lift timers", "Show countdowns at supported lift landings after observing a lift in motion.")
@@ -255,7 +359,6 @@ function Settings.pages.enhancer(page)
   end
 
   page:heading("Tooltips")
-  page:option("tipMouseNoFade", "Hide immediately", "Closes mouse-positioned tooltips without fading.")
   page:option("tipMouseNoUnitFrames", "Keep unit frame tooltips in their usual position", "Keeps party, raid, and other unit frame tooltips away from the mouse.")
   page:option("playerTooltipTalents", "Player talent summary", "Shows the main talent tree and points spent in each tree on player tooltips.")
   page:option("gatheringSkillRequirements", "Gathering skill requirements", "Shows required and current skill on herb and ore tooltips.")

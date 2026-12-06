@@ -48,16 +48,49 @@ local function setMapFade(enabled)
     C_CVar.SetCVar("mapFade", enabled and "1" or "0")
   end
 end
-Q.On("mapFadeWhileMoving", setMapFade)
+local nativeFade = FLT.QoLExtras and FLT.QoLExtras.FadeSetup
+if not nativeFade then Q.On("mapFadeWhileMoving", setMapFade) end
+
+local function preventDoubleFade()
+  if Q.Get("mapFade") then setMapFade(false) end
+end
+
+if nativeFade then
+  -- OneForAll has one listener per setting. Observe changes without replacing its listener.
+  hooksecurefunc(Q, "Set", function(key)
+    if key == "mapFade" then preventDoubleFade() end
+  end)
+end
 
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
-login:SetScript("OnEvent", function()
-  login:UnregisterAllEvents()
+if nativeFade then login:RegisterEvent("CVAR_UPDATE") end
+login:SetScript("OnEvent", function(_, event, name)
+  if event == "CVAR_UPDATE" then
+    if type(name) == "string" and name:lower() == "mapfade" then preventDoubleFade() end
+    return
+  end
+  login:UnregisterEvent("PLAYER_LOGIN")
   local tint = Q.Get("mapFogTint")
   if Q.FOG_TINTS and type(tint) == "boolean" then
     Q.Set("mapFogTint", tint and "blue" or "off")
   end
   -- Leatrix also sets mapFade during PLAYER_LOGIN.
-  C_Timer.After(0, function() setMapFade(Q.Get("mapFadeWhileMoving")) end)
+  C_Timer.After(0, function()
+    if not nativeFade then
+      setMapFade(Q.Get("mapFadeWhileMoving"))
+      return
+    end
+    local settings = OneForAllDB and OneForAllDB.qol
+    if settings and not settings.enhancerMapFadeMigrated then
+      if settings.mapFade == nil then
+        local enabled = settings.mapFadeWhileMoving
+        if enabled == nil then enabled = C_CVar.GetCVarBool("mapFade") end
+        Q.Set("mapFade", enabled)
+      end
+      settings.enhancerMapFadeMigrated = true
+      setMapFade(false)
+    end
+    preventDoubleFade()
+  end)
 end)

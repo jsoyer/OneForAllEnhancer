@@ -3,6 +3,7 @@ local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL.Get("dungeonQuestLinks")) then return end
 local function N(s) return s end -- marks a text that is translated where it is shown
 local UI, L, RT = FLT.UI, FLT.L, FLT.RunTracker
+local openQuest
 
 local function findInView(frame, match)
   if not frame:IsShown() then return end
@@ -19,21 +20,23 @@ for _, spec in ipairs(UI.panels) do
     spec.create = function(parent)
       local panel = create(parent)
       local open = UI.OpenDungeon
-      function UI.OpenDungeon(dungeon, boss, mode, questID)
+      if not open then return panel end
+      openQuest = function(dungeon, questID)
+        local mode = "quests"
         local target
-        if mode == "quests" and questID then
+        if questID then
           for _, quest in ipairs(dungeon and dungeon.quests or {}) do
             if quest.id == questID then target = quest; break end
           end
         end
-        if not target then return open(dungeon, boss, mode, questID) end
+        if not target then return open(dungeon, nil, mode, questID) end
 
         local db = OneForAllCharDB
         local previous = db and db.dqShowAll
         local reveal = db and not previous and target.class and target.class ~= select(2, UnitClass("player"))
         if reveal then db.dqShowAll = true end
         local ok, err = pcall(function()
-          open(dungeon, boss, mode, questID)
+          open(dungeon, nil, mode, questID)
           local faction = target.side
           if (faction == "Horde" or faction == "Alliance") and faction ~= UnitFactionGroup("player") then
             local button = findInView(panel, function(widget)
@@ -67,13 +70,13 @@ for _, spec in ipairs(UI.panels) do
   end
 end
 
-if not RT then return end
+if not (RT and RT.BossMarks and RT.Paint and RT.Show) then return end
 local function lower(value) return type(value) == "string" and value:lower() or "" end
 
-local function bossQuest(dungeon, boss)
+local function bossQuest(dungeon, boss, nativeTitle)
   local status = UI.DungeonHelpers and UI.DungeonHelpers.getDungeonQuestStatus
   if not status then return end
-  local drops = FLT.QUEST_DROPS and FLT.QUEST_DROPS[boss.npcID]
+  local drops = boss.npcID and FLT.QUEST_DROPS and FLT.QUEST_DROPS[boss.npcID]
   local db = LibQuestieDB and LibQuestieDB.Quest
   local name = lower(boss.name)
   local missing
@@ -89,26 +92,27 @@ local function bossQuest(dungeon, boss)
       end
       if matches then
         local state = status(dungeon, quest)
-        if state == "inlog" then return quest, true end
+        if state == "inlog" then
+          local title = FLT.Name and FLT.Name(quest.name) or quest.name
+          if not nativeTitle or nativeTitle == title then return quest, true end
+        end
         if state == "available" or state == "chain" then missing = missing or quest end
       end
     end
   end
-  return missing, false
+  if not nativeTitle then return missing, false end
 end
 
 local function trackerSettings()
   return OneForAllDB and OneForAllDB.runTracker
 end
 
-local marked = setmetatable({}, {__mode = "k"})
+local questLinks = setmetatable({}, {__mode = "k"})
 local bossMarks = RT.BossMarks
 function RT.BossMarks(dungeon, boss, ...)
   local result = bossMarks(dungeon, boss, ...)
-  local quest, active = bossQuest(dungeon, boss)
-  marked[boss] = quest and {quest = quest, active = active} or nil
-  local settings = trackerSettings()
-  result.quest = quest and active and not (settings and settings.hideBossQuests) and quest.name or nil
+  local quest, active = bossQuest(dungeon, boss, result.quest)
+  questLinks[boss] = quest and {quest = quest, active = active} or nil
   return result
 end
 
@@ -117,45 +121,49 @@ hooksecurefunc(RT, "Paint", function()
   local settings = trackerSettings()
   if not (frame and frame.bosses and settings) then return end
   for _, row in ipairs(frame.bosses) do
-    local mark = marked[row.boss]
-    local visible = RT.active and row:IsShown() and mark and not settings.hideBossQuests
     local button = row.enhancerQuest
-    row.quest:Hide()
-    if visible then
+    local native = row.quest:IsShown()
+    local link = RT.active and row:IsShown() and not settings.hideBossQuests and questLinks[row.boss]
+    if link then
+      local quest, active = link.quest, link.active
       if not button then
         button = CreateFrame("Button", nil, row)
         button:SetSize(17, 22)
         button:SetFrameLevel(frame:GetFrameLevel() + 21)
-        button:SetPoint("CENTER", row.quest)
         button.text = FLT.NewFS(button, nil, "OVERLAY", "GameFontNormalLarge")
         button.text:SetPoint("CENTER")
         button.text:SetText("?")
         button:SetScript("OnEnter", function(self)
           GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-          GameTooltip:AddLine(self.mark.quest.name)
-          GameTooltip:AddLine(L[self.mark.active and N"In log" or N"Missing"], self.text:GetTextColor())
+          GameTooltip:AddLine(FLT.Name and FLT.Name(self.quest.name) or self.quest.name)
+          GameTooltip:AddLine(L[self.active and N"In log" or N"Missing"], self.text:GetTextColor())
           GameTooltip:Show()
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
         button:SetScript("OnClick", function(self)
           GameTooltip:Hide()
           FLT:OpenPanel("dungeons")
-          if UI.OpenDungeon and RT.active then UI.OpenDungeon(RT.active, nil, "quests", self.mark.quest.id) end
+          if openQuest and RT.active then openQuest(RT.active, self.quest.id) end
         end)
         row.enhancerQuest = button
       end
-      button.mark = mark
-      local shade = mark.active and 0.82 or 0.65
-      button.text:SetTextColor(FLT.TextC(mark.active and 1 or shade, shade, mark.active and 0.2 or shade))
-      local _, _, _, x = row.quest:GetPoint()
-      if x then
-        if row.time:IsShown() then x = -14 - (row.time:GetStringWidth() or 30) end
-        button:ClearAllPoints()
-        button:SetPoint("RIGHT", row, "RIGHT", x + 2, 0)
-        row.name:SetPoint("RIGHT", x - 18, 0)
+      button.quest, button.active = quest, active
+      button.text:SetShown(not native)
+      local shade = active and 0.82 or 0.65
+      button.text:SetTextColor(FLT.TextC(active and 1 or shade, shade, active and 0.2 or shade))
+      button:ClearAllPoints()
+      if native then
+        button:SetPoint("CENTER", row.quest)
+      else
+        local _, _, _, x = row.quest:GetPoint()
+        if x then
+          if row.time:IsShown() then x = -14 - (row.time:GetStringWidth() or 30) end
+          button:SetPoint("RIGHT", row, "RIGHT", x + 2, 0)
+          row.name:SetPoint("RIGHT", x - 18, 0)
+        end
       end
     end
-    if button then button:SetShown(visible and true or false) end
+    if button then button:SetShown(not not link) end
   end
 end)
 
@@ -169,7 +177,7 @@ local function addTrackerSetting()
     check:SetPoint("BOTTOMLEFT", 14, 4)
     local label = FLT.NewFS(check, nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", check, "RIGHT", 3, 0)
-    label:SetText(L["Hide boss quest markers"])
+    label:SetText(L["Hide extra boss quest links"])
     check:SetScript("OnClick", function(self)
       trackerSettings().hideBossQuests = self:GetChecked()
       RT.Paint(true)

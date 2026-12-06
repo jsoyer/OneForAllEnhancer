@@ -1,0 +1,187 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+if not (FLT and FLT.L and FLT.QoL and FLT.QoL.Get and FLT.QoL.On and CreateFrame and hooksecurefunc
+    and InCombatLockdown and C_LFGList and C_LFGList.GetSearchResultInfo and C_LFGList.GetSearchResultPlayerInfo) then return end
+
+local Q, L = FLT.QoL, FLT.L
+local key = "groupSearchFilter"
+local function N(s) return s end
+local roles = {
+  { "tank", N"Tank" },
+  { "healer", N"Healer" },
+  { "dps", N"DD" },
+}
+local classes = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+local excludedRoles, excludedClasses = {}, {}
+local hiddenByID = {}
+local browser, button, events
+
+local function readable(value, expected)
+  return (not issecretvalue or not issecretvalue(value)) and type(value) == expected
+end
+
+local function readableTable(value)
+  return readable(value, "table") and (not canaccesstable or canaccesstable(value))
+end
+
+local function hasExclusions()
+  return next(excludedRoles) ~= nil or next(excludedClasses) ~= nil
+end
+
+local function isExcluded(id)
+  local info = C_LFGList.GetSearchResultInfo(id)
+  if not readableTable(info) or not readable(info.hasSelf, "boolean") or info.hasSelf
+      or not readable(info.numMembers, "number") or info.numMembers ~= 1 then return false end
+  local player = C_LFGList.GetSearchResultPlayerInfo(id, 1)
+  if not readableTable(player) then return false end
+  local class = player.classFilename
+  if readable(class, "string") and excludedClasses[class] then return true end
+  local offered = player.lfgRoles
+  if not next(excludedRoles) or not readableTable(offered) then return false end
+  local hasRole = false
+  for _, entry in ipairs(roles) do
+    local role = entry[1]
+    local value = offered[role]
+    local known = readable(value, "boolean")
+    if not excludedRoles[role] and (not known or value) then return false end
+    if known and value then hasRole = true end
+  end
+  return hasRole
+end
+
+local function prune(parent)
+  local nodes = parent:GetNodes()
+  local changed = false
+  for i = #nodes, 1, -1 do
+    local node = nodes[i]
+    local data = node:GetData()
+    local remove
+    if readable(data.resultID, "number") then
+      remove = isExcluded(data.resultID)
+      hiddenByID[data.resultID] = remove
+    elseif data.dividerType and prune(node) then
+      changed = true
+      remove = #node:GetNodes() == 0
+    end
+    if remove then
+      parent:Remove(node, true)
+      changed = true
+    end
+  end
+  return changed
+end
+
+local function afterResults(frame)
+  hiddenByID = {}
+  if not (Q.Get(key) and hasExclusions()) or frame.searching or frame.searchFailed then return end
+  if InCombatLockdown() then
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  local provider = frame.ScrollBox:GetDataProvider()
+  if not (provider and provider.GetRootNode and provider.Invalidate) then return end
+  local root = provider:GetRootNode()
+  if not prune(root) then return end
+  provider:Invalidate()
+  if #root:GetNodes() == 0 then
+    frame.NoResultsFound:SetText(L["No results match your filters."])
+    frame.NoResultsFound:Show()
+  end
+end
+
+local function refresh()
+  if not browser then return end
+  if InCombatLockdown() then
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+  elseif browser:IsVisible() then
+    browser:UpdateResults()
+  end
+end
+
+local function addCheck(menu, label, excluded, value)
+  menu:CreateCheckbox(label, function() return not excluded[value] end, function()
+    excluded[value] = not excluded[value] or nil
+    refresh()
+  end)
+end
+
+local function createButton()
+  button = CreateFrame("DropdownButton", nil, browser, "WowStyle1DropdownTemplate")
+  button:SetSize(135, 24)
+  button:SetPoint("BOTTOM", browser, "BOTTOM", 0, 18)
+  button:OverrideText(L["Filter"])
+  button:SetupMenu(function(_, menu)
+    menu:CreateTitle(L["Roles"])
+    for _, entry in ipairs(roles) do addCheck(menu, L[entry[2]], excludedRoles, entry[1]) end
+    menu:CreateDivider()
+    menu:CreateTitle(L["Classes"])
+    for _, class in ipairs(classes) do
+      local name = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class]
+      if name then addCheck(menu, name, excludedClasses, class) end
+    end
+    menu:CreateDivider()
+    menu:CreateButton(L["Select all"], function()
+      for role in pairs(excludedRoles) do excludedRoles[role] = nil end
+      for class in pairs(excludedClasses) do excludedClasses[class] = nil end
+      refresh()
+    end)
+  end)
+end
+
+local function applySetting()
+  if not browser then return end
+  if InCombatLockdown() then
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  local enabled = Q.Get(key)
+  if enabled and not button then createButton() end
+  if button then button:SetShown(enabled); refresh() end
+  if enabled then
+    events:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
+  else
+    events:UnregisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
+  end
+end
+
+local function attach()
+  local frame = LFGBrowseFrame
+  if not (frame and frame.UpdateResults and frame.NoResultsFound and frame.ScrollBox
+      and frame.ScrollBox.GetDataProvider) then return false end
+  browser = frame
+  hooksecurefunc(browser, "UpdateResults", afterResults)
+  return true
+end
+
+local function onEvent(_, event, id)
+  if event == "ADDON_LOADED" then
+    if attach() then
+      events:UnregisterEvent(event)
+      applySetting()
+    end
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    events:UnregisterEvent(event)
+    applySetting()
+  elseif Q.Get(key) and browser:IsVisible() and readable(id, "number") and hiddenByID[id] ~= nil then
+    if InCombatLockdown() then
+      events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    elseif hiddenByID[id] ~= isExcluded(id) then
+      refresh()
+    end
+  end
+end
+
+local function update()
+  if Q.Get(key) then
+    if not events then
+      events = CreateFrame("Frame")
+      events:SetScript("OnEvent", onEvent)
+    end
+    if not browser and not attach() then events:RegisterEvent("ADDON_LOADED"); return end
+  end
+  if events then events:UnregisterEvent("ADDON_LOADED") end
+  applySetting()
+end
+
+Q.On(key, update)
+update()

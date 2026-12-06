@@ -1,8 +1,37 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
-if FLT and not FLT.QoL.Get("infoBarRates") then return end
 local IB = FLT and FLT.InfoBar
-if not (IB and IB.ELEMENTS and IB.ORDER and IB.Refresh and FLT.UI.OpenDropDown) then return end
+if not (IB and IB.ELEMENTS and IB.ORDER and IB.Refresh and FLT.QoL and FLT.QoL.Get
+  and FLT.UI and FLT.UI.OpenDropDown) then return end
+local nativeXP = IB.ELEMENTS.xph
+if nativeXP then
+  local migration = CreateFrame("Frame")
+  migration:RegisterEvent("PLAYER_ENTERING_WORLD")
+  migration:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    local settings = OneForAllDB and OneForAllDB.qol
+    local items = settings and settings.infoBarItems
+    if type(items) ~= "table" then return end
+    local hasNative
+    for _, key in ipairs(items) do
+      if key == "xph" then hasNative = true; break end
+    end
+    local changed, index = false, 1
+    while index <= #items do
+      if items[index] ~= "enhancerXPPerHour" then
+        index = index + 1
+      elseif hasNative then
+        table.remove(items, index)
+        changed = true
+      else
+        items[index], hasNative, changed = "xph", true, true
+        index = index + 1
+      end
+    end
+    if changed then IB.Refresh() end
+  end)
+end
+if not FLT.QoL.Get("infoBarRates") then return end
 local function N(s) return s end -- marks a text that is translated where it is shown
 
 local L, UI = FLT.L, FLT.UI
@@ -125,8 +154,19 @@ local function menu(owner)
   }, nil, choose, menuWidth)
 end
 
+if nativeXP then
+  nativeXP.text, nativeXP.click = xpText, menu
+  nativeXP.tip = function(tooltip)
+    if not session then return end
+    local seconds = elapsed()
+    tooltip:AddDoubleLine(L["This session"], ("%d:%02d"):format(math.floor(seconds / 3600), math.floor(seconds / 60) % 60))
+    tooltip:AddDoubleLine(L["Experience gained"], BreakUpLargeNumbers and BreakUpLargeNumbers(session.xp) or session.xp)
+    tooltip:AddDoubleLine(L["Time to level"], timeText())
+    tooltip:AddLine(L["Click for timer options"])
+  end
+end
+
 for _, element in ipairs({
-  {key = "enhancerXPPerHour", label = N"XP per hour", icon = "Interface\\Icons\\INV_Misc_Book_09", text = xpText},
   {key = "enhancerTimeToLevel", label = N"Time to level", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", text = timeText},
   {key = "enhancerGoldPerHour", label = N"Gold per hour", icon = "Interface\\Icons\\INV_Misc_Coin_02", text = goldText},
 }) do

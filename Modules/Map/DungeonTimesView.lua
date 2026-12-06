@@ -158,7 +158,7 @@ function UI.CreateRunHistory(parent)
   local show
   local originalButton = button(host, L["History"], 116, function() show(false) end)
   originalButton:SetPoint("TOPLEFT", 4, -2)
-  local timesButton = button(host, L["Dungeon times"], 144, function() show(true) end)
+  local timesButton = button(host, L["Times archive"], 144, function() show(true) end)
   timesButton:SetPoint("LEFT", originalButton, "RIGHT", 6, 0)
   local refresh
   show = function(archive)

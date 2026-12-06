@@ -18,22 +18,17 @@ local function isUnitFrame(frame)
   return unitFrames[base]
 end
 
-local installed, atCursor
+local installed
 -- Install after OneForAll registers its anchor hook, using the earlier anchor to restore the usual position.
 hooksecurefunc(Q, "SetupTipMouse", function()
-  if installed or not (GameTooltip and GameTooltip.FadeOut) then return end
+  if installed or not GameTooltip then return end
   installed = true
-  hooksecurefunc(GameTooltip, "SetOwner", function() atCursor = false end)
+  hooksecurefunc(GameTooltip, "SetOwner", function(tooltip) tooltip._ofaMouse = nil end)
   hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip, parent)
     if tooltip ~= GameTooltip or not tooltip._ofaMouse then return end
     if Q.Get("tipMouseNoUnitFrames") and isUnitFrame(parent) then
       tooltip._ofaMouse = nil
       defaultAnchor(tooltip, parent)
-    else
-      atCursor = true
     end
-  end)
-  hooksecurefunc(GameTooltip, "FadeOut", function(tooltip)
-    if atCursor and tooltip._ofaMouse and Q.Get("tipMouseNoFade") then tooltip:Hide() end
   end)
 end)
