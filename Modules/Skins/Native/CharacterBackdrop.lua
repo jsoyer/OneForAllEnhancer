@@ -110,10 +110,19 @@ local function addStatsRow(panel)
   page:HookScript("OnSizeChanged", fit); page:HookScript("OnShow", fit)
   fit(); update()
 end
+-- OneForAll draws an attribute row of its own under the panel (UI.StatsRow, in its toolkit when present); this skin's row
+-- above stands in its place.
+if type(UI.StatsRow) == "function" then UI.StatsRow = S.noop end
 local origRaceBackdrop = UI.RaceBackdrop
 if type(origRaceBackdrop) == "function" then
   function UI.RaceBackdrop(parent, x1, y1, x2, y2, ...)
     local clip = origRaceBackdrop(parent, x1, y1, x2, y2, ...)
+    local point, rel, relPoint, x, y = parent:GetPoint(1)
+    -- OneForAll 6.11 offsets and shortens the Gear Planner and Gear Sets panels by 7 px.
+    if point == "TOPLEFT" and y == -7 and parent:GetHeight() == 474 then
+      parent:SetHeight(481)
+      y = 0
+    end
     -- The area (and with it the frame drawn around it below) reaches 11 px further down than OneForAll's panel, so
     -- "Reset", now under the weapon row at the panel's very bottom, has room under it; and the picture stands on
     -- the area's bottom edge instead of in its middle (Larry 2026-12-02). The picture is the area's first child.
@@ -154,7 +163,6 @@ if type(origRaceBackdrop) == "function" then
     -- The character panel (the backdrop's parent, 350 wide, at the page's left edge) sat 12 px right of the side
     -- list's line: off centre in its column (Larry 2026-12-01). The whole panel, with slots, model and frame, goes
     -- 6 px left.
-    local point, rel, relPoint, x, y = parent:GetPoint(1)
     -- And 10 px down (Larry 2026-12-02): the frame around the sheet starts at the page's top edge, the buttons of
     -- the pane to its right ("Suggested" ...) 10 px below it (GearPlanner.lua:1207, 1224); their tops now line up.
     if point then parent:ClearAllPoints(); parent:SetPoint(point, rel, relPoint, (x or 0) - 6, (y or 0) - 10) end

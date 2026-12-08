@@ -14,8 +14,10 @@ function S.windowButtons(f)
     elseif icon == "icon_bug" then
       bug = c
     elseif type(c.ContentWidth) == "function" and type(c.SetActive) == "function" then
-      -- OneForAll pins its Settings tab to the bar's right end (TOPRIGHT); every other tab hangs from TOPLEFT
-      if c:GetPoint(1) == "TOPRIGHT" then
+      -- OneForAll pins its Settings tab to the bar's right end (TOPRIGHT); every other tab hangs from TOPLEFT.
+      -- Since OneForAll 6.10.0 Settings is a button of its own beside Discord (UI.settingsButton), and the tab pinned
+      -- there is "3rd party plugins" (glyph only): that one is a tab like the others and keeps its place.
+      if c:GetPoint(1) == "TOPRIGHT" and not UI.settingsButton then
         settingsTab = c
       else
         c._isTab = true
@@ -32,9 +34,10 @@ function S.windowButtons(f)
       if b.icon then b.icon:SetSize(18, 18) end
     end
     bug:ClearAllPoints(); bug:SetPoint("TOPRIGHT", f, "TOPRIGHT", -(UI.PANEL_INSET or 18), -39); big(bug)
-    -- 1 px between the buttons (Larry 2026-12-02; OneForAll sets Discord 6 px left of the bug button)
+    local community
     for _, c in ipairs({ f:GetChildren() }) do
       if iconOwner[c] == "icon_chat" then
+        community = c
         big(c); c:ClearAllPoints(); c:SetPoint("RIGHT", bug, "LEFT", -1, 0)
       end
     end
@@ -89,6 +92,19 @@ function S.windowButtons(f)
       end
       settingsTab.Show, settingsTab.SetShown = noop, noop
       settingsTab:Hide()
+      f._tabsFill = true
+      S.fillTabs(f)
+    end
+    -- OneForAll 6.10.0: its own Settings button (30 x 26 with a 14 px gear, 6 px left of Discord) is the only gear;
+    -- this skin makes none of its own. It stays at the front of the row (Larry 2026-12-06: "move our settings to the
+    -- front"), at the size of the other two, 36 x 30 with an 18 px glyph, 1 px before Discord; the row ends where
+    -- it ended with this skin's gear, 5 px in. Its click, tooltip and lit state are OneForAll's. The tabs fill the
+    -- bar up to the plugin tab (S.fillTabs).
+    if UI.settingsButton then
+      local gear = UI.settingsButton
+      big(gear)
+      bug:ClearAllPoints(); bug:SetPoint("TOPRIGHT", f, "TOPRIGHT", -(UI.PANEL_INSET or 18) - 5, -39)
+      gear:ClearAllPoints(); gear:SetPoint("RIGHT", community or bug, "LEFT", -1, 0)
       f._tabsFill = true
       S.fillTabs(f)
     end

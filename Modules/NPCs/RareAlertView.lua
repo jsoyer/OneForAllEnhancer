@@ -64,6 +64,11 @@ end
 -- drop chance and name once their data has loaded. shortcut: no "upgrade first" order.
 local MAX_ITEMS, ICON_SIZE = 10, 20
 local icons, lootQuery = {}, 0
+local function itemInfo(itemID)
+  local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if getInfo then return getInfo(itemID) end
+end
+
 
 -- Item icon: tooltip on hover, Shift-click links it, Ctrl-click previews it. Also used by the map popup.
 function View.ItemIcon(itemID)
@@ -83,7 +88,7 @@ function View.ItemButton(parent, size)
   end)
   icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
   icon:SetScript("OnClick", function(self)
-    local _, link = GetItemInfo(self.itemID)
+    local _, link = itemInfo(self.itemID)
     if link then HandleModifiedItemClick(link) end
   end)
   return icon
@@ -108,8 +113,8 @@ local function drawLoot(items)
 end
 
 local function better(a, b)
-  local nameA, _, qualityA = GetItemInfo(a[1])
-  local nameB, _, qualityB = GetItemInfo(b[1])
+  local nameA, _, qualityA = itemInfo(a[1])
+  local nameB, _, qualityB = itemInfo(b[1])
   qualityA, qualityB = qualityA or 1, qualityB or 1
   if qualityA ~= qualityB then return qualityA > qualityB end
   if a[2] ~= b[2] then return a[2] > b[2] end

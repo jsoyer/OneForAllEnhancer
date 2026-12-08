@@ -104,7 +104,8 @@ function Builder:slider(holder, lo, hi, get, set, step)
     box:SetText(tostring(value))
     if value ~= get() then set(value) end
   end)
-  slider:SetPoint("RIGHT", box, "LEFT", -14, 0)
+  slider:EnableMouseWheel(false)
+  slider:SetPoint("RIGHT", box, "LEFT", enhancer.NativeSkin and -24 or -14, 0)
   local function show()
     showing = true
     slider:SetValue(get())

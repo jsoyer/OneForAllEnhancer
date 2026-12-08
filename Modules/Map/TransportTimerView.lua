@@ -117,6 +117,7 @@ function view.Map(render, enabled)
       end
       label:SetText(text)
       label:Show()
+      if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin, label) end
     elseif label then label:Hide() end
   end
 end

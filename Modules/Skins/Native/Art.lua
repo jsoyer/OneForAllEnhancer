@@ -16,6 +16,7 @@ local KIND = {
   talent_frame = "iconring",
   divider_ornate = "divider", divider_plain = "divider",
   btn_glow = "none", glow_line = "none", corner_glow = "none", edge_fade = "none", header_banner = "none",
+  header_banner_winter = "none", -- OneForAll 6.11.0: the seasonal banner, 1 December to 6 January
 }
 
 local function assetName(path)
@@ -78,7 +79,9 @@ local function fullAlpha(self) raw(self, "SetAlpha")(self, 1) end
 -- OneForAll tints its icon rings gold; Blizzard's border keeps its own colour
 local function iconRingColor(self, _, _, _, a) raw(self, "SetVertexColor")(self, 1, 1, 1, a or 1) end
 
-local TRACK_ICON = { icon_close = true, icon_bug = true, icon_chat = true }
+-- icon_heart: OneForAll 6.11.0 turned the Discord button (icon_chat) into "Community and support" with a heart. It
+-- is the same button in the same place, so it is filed under the old name and the rest of the skin need not know.
+local TRACK_ICON = { icon_close = "icon_close", icon_bug = "icon_bug", icon_chat = "icon_chat", icon_heart = "icon_chat" }
 
 local origSetTex = OFA.SetTex
 function OFA.SetTex(tex, path, ...)
@@ -89,9 +92,34 @@ function OFA.SetTex(tex, path, ...)
   -- OneForAll marks a dropdown with its small chevron. On one of its plate buttons (Gear Planner: BiS list and BiS
   -- slot) or on the Gear Planner's spec picker (a bare button with .text and .arrow) the button becomes Blizzard's
   -- dropdown, which brings its own arrow. Chevrons elsewhere (collapsible group heads) stay.
-  if name and TRACK_ICON[name] and tex.GetParent then iconOwner[tex:GetParent()] = name end
+  if name and TRACK_ICON[name] and tex.GetParent then
+    iconOwner[tex:GetParent()] = TRACK_ICON[name]
+  end
+  -- The portraits of the Gear Planner's character fly-out (OneForAll after 6.10.0: buttons with .icon and this ring
+  -- as .ring, on a FULLSCREEN_DIALOG frame that hangs under the character face). A portrait is round and a class
+  -- emblem has see-through corners, so the model showed through around them (seen 2026-12-06): black behind each.
+  if name == "talent_frame" and tex.GetParent then
+    local owner = tex:GetParent()
+    local list = type(owner) == "table" and owner.ring == tex and owner.icon and not owner._nativeBlack and owner:GetParent()
+    if list and list.GetFrameStrata and list:GetFrameStrata() == "FULLSCREEN_DIALOG" then
+      owner._nativeBlack = owner:CreateTexture(nil, "BACKGROUND")
+      owner._nativeBlack:SetAllPoints(); owner._nativeBlack:SetColorTexture(0, 0, 0, 1)
+    end
+  end
   if name == "chevron" and S.dropdownLook and tex.GetParent then
     local owner = tex:GetParent()
+    -- The Gear Planner's character face (OneForAll after 6.10.0: a 38 px button on the panel with .icon and this
+    -- arrow as .chev, hung on the left end of OneForAll's head, which is unseen here). It hangs on the spec picker
+    -- instead, so it does not move with the width of that unseen head: 8 px before the picker, its middle 10 px
+    -- above the picker's, which is the middle of the level line and the picker together. That is where Larry put
+    -- it by eye on 2026-12-06 (then hung on the head: 10 right, 8 down), worked out from the head's and the
+    -- picker's places at that time. The picker is made before it.
+    if type(owner) == "table" and owner.chev == tex and owner.icon and owner.GetParent then
+      local parent = owner:GetParent()
+      local picker = parent and parent._nativeSpecPicker
+      -- (not in OneForAll 6.11.0's head, which keeps OneForAll's own layout: see _ofaHead below)
+      if picker and not picker._ofaHead then owner:ClearAllPoints(); owner:SetPoint("RIGHT", picker, "LEFT", -8, 10) end
+    end
     local specPicker = type(owner) == "table" and not owner._goldButton and owner.arrow == tex and owner.text
     if type(owner) == "table" and (owner._goldButton or specPicker) then
       S.dropdownLook(owner) -- hides this chevron with the button's other art
@@ -105,6 +133,7 @@ function OFA.SetTex(tex, path, ...)
         local head = owner:GetParent()
         local panel = head and head:GetParent()
         if panel and type(who) == "table" and who.SetText then
+          panel._nativeSpecPicker = owner
           -- The strip across the top of Blizzard's character window (Camelot/PaperDollFrame.xml
           -- TopBackgroundStripHost and PaperDollLevelInfo): 36 high, the rock background tiled, the inner frame
           -- line along its bottom edge, "Level N Class" in GameFontNormalMed2Outline 2 px below its middle. On its
@@ -122,18 +151,40 @@ function OFA.SetTex(tex, path, ...)
           local line = strip:CreateTexture(nil, "ARTWORK", nil, 1)
           line:SetAtlas("_UI-Frame-InnerTopTile", true); line:SetHorizTile(true)
           line:SetPoint("BOTTOMLEFT", rock, "BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT", rock, "BOTTOMRIGHT")
-          local levelLine = strip:CreateFontString(nil, "OVERLAY", "GameFontNormalMed2Outline")
-          levelLine:SetPoint("TOP", strip, "TOP", 0, -6)
-          local setText = who.SetText
-          function who:SetText(...)
-            setText(self, ...)
-            local className, token = UnitClass("player")
-            local colour = RAID_CLASS_COLORS and token and RAID_CLASS_COLORS[token]
-            local hex = colour and colour.colorStr or "ffffffff"
-            levelLine:SetText(string.format("%s %d |c%s%s|r", LEVEL or "Level", UnitLevel("player") or 0, hex, className or ""))
+          -- OneForAll 6.11.0's head is the face and, right of it, three rows starting at one left edge: the name,
+          -- "Level N Class", the spec picker; the block is centred in the panel. Here it keeps that layout on the
+          -- strip (Larry 2026-12-07: "mirror the formatting of OFA") instead of the centred level line with the
+          -- dropdown under it. It is told from the older one-line head by its second text, the name.
+          local named
+          for _, region in ipairs({ head:GetRegions() }) do
+            if region ~= who and region.GetObjectType and region:GetObjectType() == "FontString" then
+              local _, relative = region:GetPoint(1)
+              if relative == who then
+                named = true
+                break
+              end
+            end
           end
-          who:SetAlpha(0)
-          owner:ClearAllPoints(); owner:SetPoint("TOP", panel, "TOP", 0, -32) -- inside the strip, under the level line
+          if named then
+            owner._ofaHead = true
+            -- The rows go 6 px up: the dropdown is 22 high where OneForAll's picker is 18, and its box art reaches
+            -- 9 px below it, so the block would end under the strip. The face stays in the strip's middle.
+            local point, rel, relPoint, x, y = who:GetPoint(1)
+            if point then who:ClearAllPoints(); who:SetPoint(point, rel, relPoint, x or 0, (y or 0) + 6) end
+          else
+            local levelLine = strip:CreateFontString(nil, "OVERLAY", "GameFontNormalMed2Outline")
+            levelLine:SetPoint("TOP", strip, "TOP", 0, -6)
+            local setText = who.SetText
+            function who:SetText(...)
+              setText(self, ...)
+              local className, token = UnitClass("player")
+              local colour = RAID_CLASS_COLORS and token and RAID_CLASS_COLORS[token]
+              local hex = colour and colour.colorStr or "ffffffff"
+              levelLine:SetText(string.format("%s %d |c%s%s|r", LEVEL or "Level", UnitLevel("player") or 0, hex, className or ""))
+            end
+            who:SetAlpha(0)
+            owner:ClearAllPoints(); owner:SetPoint("TOP", panel, "TOP", 0, -32)
+          end
         end
         owner:SetHeight(22)
         -- its text started at the button's left edge, against the box's edge (seen 2026-12-01); Blizzard's
@@ -168,14 +219,20 @@ function OFA.SetTex(tex, path, ...)
       asked = height or asked
       raw(self, "SetHeight")(self, own)
     end
+    -- Three dividers are sized in one call, 16 high (UI/HunterPets.lua: the family and the ability head;
+    -- UI/ProfessionRecipes.lua): that went past SetHeight and gave a thick bar (seen 2026-12-06).
+    tex.SetSize = function(self, width, height)
+      raw(self, "SetWidth")(self, width)
+      self:SetHeight(height)
+    end
+    local setPoint = raw(tex, "SetPoint")
     tex.SetPoint = function(self, point, a, b, c, d)
-      local set = raw(self, "SetPoint")
       if type(point) == "string" and point:find("^TOP") then
         local drop = (asked - own) / 2
-        if type(a) == "number" then return set(self, point, a, (b or 0) - drop) end
-        return set(self, point, a, b, c, (d or 0) - drop)
+        if type(a) == "number" then return setPoint(self, point, a, (b or 0) - drop) end
+        return setPoint(self, point, a, b, c, (d or 0) - drop)
       end
-      return set(self, point, a, b, c, d)
+      return setPoint(self, point, a, b, c, d)
     end
   elseif kind == "iconring" then
     -- OneForAll's rounded line around an icon (19 uses in 7 files, all through SetTex, stretched over the icon).

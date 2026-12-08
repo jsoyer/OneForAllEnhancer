@@ -116,6 +116,7 @@ local function placeSpots(entry, child, width, height, scale, level)
     spot:ClearAllPoints()
     spot:SetPoint("CENTER", child, "TOPLEFT", entry.overlay[i] / 10000 * width / scale, -entry.overlay[i + 1] / 10000 * height / scale)
     spot:Show()
+    if enhancer.QuestPinPriority then enhancer.QuestPinPriority(spot) end
   end
 end
 
@@ -141,6 +142,7 @@ local function place(entry, live, child, width, height, scale, level)
   pin:ClearAllPoints()
   pin:SetPoint("CENTER", child, "TOPLEFT", entry.x * width / scale, -entry.y * height / scale)
   pin:Show()
+  if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin) end
   local key = entry.overlay and entry.kind .. entry.id
   if key and active[key] and not drawn[key] then
     drawn[key] = true

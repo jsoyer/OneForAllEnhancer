@@ -25,23 +25,26 @@ end
 -- (UI.LayoutTabs in UI/MainFrame.lua). Settings is a button above the bar now, so the tabs take the whole width
 -- (Larry 2026-12-02): the same order, the same 4 px between them, each as wide as its glyph and name plus an equal
 -- share of the free width, the last one ending exactly at the right margin.
+-- A tab OneForAll pins to the bar's right end (TOPRIGHT: "3rd party plugins" since 6.10.0, glyph only, shown while a
+-- plugin wants it) keeps its place and width; the others then end one gap before it.
 function S.fillTabs(f)
   local inset, gap = UI.PANEL_INSET or 18, (UI.HDR and UI.HDR.tabGap) or 4
-  local tabs, content = {}, 0
+  local tabs, content, pinned = {}, 0, 0
   for _, c in ipairs({ f:GetChildren() }) do
     if c._isTab and c:IsShown() then
-      local _, _, _, x = c:GetPoint(1)
-      tabs[#tabs + 1] = { b = c, x = x or 0 }; content = content + c:ContentWidth()
+      local point, _, _, x = c:GetPoint(1)
+      if point == "TOPRIGHT" then pinned = pinned + (c:GetWidth() or 0) + gap
+      else tabs[#tabs + 1] = { b = c, x = x or 0 }; content = content + c:ContentWidth() end
     end
   end
   if #tabs == 0 then return end
   table.sort(tabs, function(a, b) return a.x < b.x end)
-  local total = (f:GetWidth() or 1040) - 2 * inset - gap * (#tabs - 1)
+  local total = (f:GetWidth() or 1040) - 2 * inset - pinned - gap * (#tabs - 1)
   local pad = math.max(8, math.floor((total - content) / (2 * #tabs)))
   local x = inset
   for i, t in ipairs(tabs) do
     local w = t.b:ContentWidth() + 2 * pad
-    if i == #tabs then w = math.max(w, (f:GetWidth() or 1040) - inset - x) end
+    if i == #tabs then w = math.max(w, (f:GetWidth() or 1040) - inset - pinned - x) end
     local point, rel, relPoint, _, y = t.b:GetPoint(1)
     t.b:ClearAllPoints(); t.b:SetPoint(point or "TOPLEFT", rel or f, relPoint or "TOPLEFT", x, y or 0); t.b:SetWidth(w)
     x = x + w + gap

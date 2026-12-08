@@ -210,6 +210,7 @@ function Settings.pages.enhancer(page)
   page:option("dungeonQuestLinks", "Dungeon boss quest links", "Adds boss quest markers and links to the dungeon quest list. Requires a UI reload.")
 
   page:heading("Map & Travel")
+  page:option("mapQuestPinPriority", "Quest icons in front", "Draws overlapping OneForAll and Enhancer markers behind quest icons.")
   page:option("mapSpiritHealers", "Spirit Healers on the world map", "Shows Spirit Healer locations on supported zone maps.")
   local getTrackingOptions = enhancer.GetTrackingOptions
   if getTrackingOptions then
@@ -366,6 +367,14 @@ function Settings.pages.enhancer(page)
   page:option("hunterPetSkills", "Hunter pet skills on hover", "Shows which pet skills and ranks a beast teaches and whether you have learned them. Hunters only.")
 
   page:heading("Combat & Healing")
+  if enhancer.WillToSurvive then
+    page:option("willToSurviveMacro", "Will to Survive macro",
+      "Allows updating or creating the Will to Survive macro with the button or /ofaenhancer willtosurvive.")
+    local holder = page:row("Will to Survive macro")
+    local button = UI.GoldButton(holder, L["Put macro on cursor"], 200, 22, nil, 11)
+    button:SetPoint("RIGHT", -10, 0)
+    button:SetScript("OnClick", function() enhancer.WillToSurvive(true) end)
+  end
   page:option("healBotLowRank", "Check HealBot spell ranks", "Offers the highest known rank for HealBot click bindings.")
   page:option("learnedSpellBar", "Offer new spells for the action bar", "Asks to add newly learned abilities to the action bar.")
   page:option("hunterRangeBar", "Hunter range indicator", "Shows whether your target is in melee, the dead zone, shooting range, or too far. Shift-drag to move. Hunters only.")

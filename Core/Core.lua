@@ -32,6 +32,7 @@ local defaults = {
   tipMouseNoUnitFrames = false,
   healBotLowRank = false,
   learnedSpellBar = false,
+  willToSurviveMacro = true,
   castTicks = false,
   castTicksChannel = true,
   castTicksQueue = true,
@@ -57,7 +58,7 @@ local defaults = {
   setArrows = false, setArrowSlots = {},
   setArrowColor1 = { 1, 0.25, 0.25 }, setArrowColor2 = { 0.3, 0.55, 1 }, setArrowColor3 = { 0.3, 1, 0.3 },
   mmExcludedButtons = {}, mapFadeWhileMoving = true,
-  mapSpiritHealers = false,
+  mapSpiritHealers = false, mapQuestPinPriority = true,
   nearbyTransportTimers = true, mapTransportTimers = true,
   nearbyTransportTimerPos = { 0, -110 },
   shareTransportTimers = true,
@@ -85,7 +86,11 @@ if Q.Get("enhancedMinimapCollector") then
 end
 
 SLASH_ONEFORALL_ENHANCER1 = "/ofaenhancer"
-SlashCmdList.ONEFORALL_ENHANCER = function()
+SlashCmdList.ONEFORALL_ENHANCER = function(message)
+  if message and message:match("^%s*willtosurvive%s*$") and enhancer.WillToSurvive then
+    enhancer.WillToSurvive(false)
+    return
+  end
   local version = C_AddOns and C_AddOns.GetAddOnMetadata(addon, "Version")
   FLT:OpenPanel("qol")
   if enhancer.settingsAttached then

@@ -8,7 +8,7 @@
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## SavedVariables: OneForAllEnhancerDungeonTimes
 ## DefaultState: enabled
-## Version: 1.1.7
+## Version: 1.1.8
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
@@ -35,6 +35,7 @@ Data\RareLoot.lua
 Data\RareSpawns.lua
 Modules\NPCs\RareAlertView.lua
 Modules\NPCs\RareAlerts.lua
+Modules\Map\QuestPinPriority.lua
 Modules\NPCs\RareMapPins.lua
 Modules\NPCs\RareMapTooltip.lua
 Modules\Merchant\Restocking.lua
@@ -78,6 +79,8 @@ Modules\Bags\EasyItemDestroy.lua
 Modules\Combat\HealBotRanks.lua
 Modules\Combat\LearnedSpellBar.lua
 Data\CastTickSpells.lua
+Data\SurvivalSteps.lua
+Modules\Combat\WillToSurvive.lua
 Modules\Combat\CastTicks.lua
 Modules\Combat\HunterRange.lua
 Data\BufferSpells.lua

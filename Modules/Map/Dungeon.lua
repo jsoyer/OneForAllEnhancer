@@ -122,8 +122,8 @@ hooksecurefunc(RT, "Paint", function()
   if not (frame and frame.bosses and settings) then return end
   for _, row in ipairs(frame.bosses) do
     local button = row.enhancerQuest
-    local native = row.quest:IsShown()
     local link = RT.active and row:IsShown() and not settings.hideBossQuests and questLinks[row.boss]
+    if link or settings.hideBossQuests then row.quest:Hide() end
     if link then
       local quest, active = link.quest, link.active
       if not button then
@@ -148,19 +148,14 @@ hooksecurefunc(RT, "Paint", function()
         row.enhancerQuest = button
       end
       button.quest, button.active = quest, active
-      button.text:SetShown(not native)
       local shade = active and 0.82 or 0.65
       button.text:SetTextColor(FLT.TextC(active and 1 or shade, shade, active and 0.2 or shade))
       button:ClearAllPoints()
-      if native then
-        button:SetPoint("CENTER", row.quest)
-      else
-        local _, _, _, x = row.quest:GetPoint()
-        if x then
-          if row.time:IsShown() then x = -14 - (row.time:GetStringWidth() or 30) end
-          button:SetPoint("RIGHT", row, "RIGHT", x + 2, 0)
-          row.name:SetPoint("RIGHT", x - 18, 0)
-        end
+      local _, _, _, x = row.quest:GetPoint()
+      if x then
+        if row.time:IsShown() then x = -14 - (row.time:GetStringWidth() or 30) end
+        button:SetPoint("RIGHT", row, "RIGHT", x + 2, 0)
+        row.name:SetPoint("RIGHT", x - 18, 0)
       end
     end
     if button then button:SetShown(not not link) end
@@ -177,7 +172,7 @@ local function addTrackerSetting()
     check:SetPoint("BOTTOMLEFT", 14, 4)
     local label = FLT.NewFS(check, nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", check, "RIGHT", 3, 0)
-    label:SetText(L["Hide extra boss quest links"])
+    label:SetText(L["Hide boss quest markers"])
     check:SetScript("OnClick", function(self)
       trackerSettings().hideBossQuests = self:GetChecked()
       RT.Paint(true)

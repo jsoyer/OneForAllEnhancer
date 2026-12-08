@@ -55,6 +55,7 @@ local function refresh()
     pin:ClearAllPoints()
     pin:SetPoint("CENTER", child, "TOPLEFT", coords[i] / 100 * width / scale, -coords[i + 1] / 100 * height / scale)
     pin:Show()
+    if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin) end
   end
 end
 

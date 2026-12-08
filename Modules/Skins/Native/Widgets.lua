@@ -9,6 +9,11 @@ local OFA, UI, noop, sticky = S.OFA, S.UI, S.noop, S.sticky
 -- the row under it ends with "All", 32 px in from the pane's right edge (line 1524). The four buttons share the
 -- room between them, so both rows end at the same place (Larry 2026-12-02). Done once the pane has a width (the
 -- first time it is shown), after OneForAll's own layout of the row.
+-- OneForAll 6.11.0 makes this row, and the sub pages of Professions, out of tabs in the look of its main tab bar
+-- (UI.TabButton, standing on a line). It falls back to its plate buttons, without the line, where the toolkit has
+-- no UI.TabButton (UI/GearPlanner.lua, UI/Professions.lua: "UI.TabButton or UI.GoldButton"). Here they stay the
+-- plate buttons this skin draws as Blizzard's buttons: OneForAll's tab art is not Blizzard's tab.
+UI.TabButton = nil
 local origButtonRow = UI.ButtonRow
 if type(origButtonRow) == "function" then
   function UI.ButtonRow(parent, buttons, widths, gap, x, y, ...)
