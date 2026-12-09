@@ -39,6 +39,7 @@ Modules\NPCs\RareAlerts.lua
 Modules\Map\QuestPinPriority.lua
 Modules\NPCs\RareMapPins.lua
 Modules\NPCs\RareMapTooltip.lua
+Data\RestockingItems.lua
 Modules\Merchant\Restocking.lua
 Modules\Merchant\WishlistOverview.lua
 Modules\Merchant\KnownRecipes.lua
@@ -48,6 +49,7 @@ Modules\Tooltips\GatheringSkill.lua
 Modules\Tooltips\HunterPetSkills.lua
 Modules\NPCs\QuestRewardPrices.lua
 Modules\Social\ChatHistory.lua
+Modules\Map\MinimapCollectorBar.lua
 Modules\Map\MinimapCollector.lua
 Modules\Map\MinimapTracking.lua
 Modules\Map\WorldMap.lua
@@ -69,10 +71,15 @@ Modules\Map\TransportMeasurements.lua
 Modules\Map\TransportLifts.lua
 Modules\Map\TransportTimerView.lua
 Modules\Map\TransportRealm.lua
+Modules\Map\TransportSightings.lua
+Modules\Map\TransportRide.lua
+Modules\Map\TransportMapTimers.lua
+Modules\Map\TransportSharing.lua
 Modules\Map\TransportTimers.lua
 Modules\Map\Dungeon.lua
 Modules\Merchant\Wishlist.lua
 Modules\Merchant\SetArrows.lua
+Modules\Combat\ShieldBoardOptions.lua
 Modules\Combat\ShieldBoard.lua
 Modules\Combat\ShieldBoardView.lua
 Modules\Bags\BagnonSort.lua
@@ -93,6 +100,7 @@ Modules\Combat\PvPFlagAlertsClick.lua
 Modules\Combat\PvPFlagAlertsView.lua
 Data\BufferSpells.lua
 Modules\Buffer\Buffer.lua
+Modules\Buffer\BufferScan.lua
 Modules\Buffer\BufferCast.lua
 Modules\Buffer\BufferReminder.lua
 Modules\Buffer\PaladinAssign.lua
