@@ -2,7 +2,7 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local B = enhancer.Buffer
 if not (FLT and B and FLT.UI and FLT.UI.FramedPanel and FLT.UI.CloseButton and FLT.UI.CardRow
-  and FLT.UI.AutoHideScrollBar and FLT.UI.GoldButton) then return end
+  and FLT.UI.AutoHideScrollBar and FLT.UI.GoldButton and enhancer.PopupDropdown) then return end
 local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
 local function N(s) return s end
 
@@ -250,7 +250,7 @@ function B.RefreshList()
   for index = #shown + 1, #rows do rows[index]:Hide() end
   child:SetHeight(math.max(1, #shown * ROW))
   for _, t in ipairs(B.TEMPLATES) do
-    if t.key == template then frame.picker:OverrideText(L[t.label]) end
+    if t.key == template then frame.picker:SetLabel(L[t.label]) end
   end
   refreshDetail()
 end
@@ -266,7 +266,8 @@ function B.ListDetail() return detail end
 local function create()
   frame = CreateFrame("Frame", "OFAEnhancerBufferList", UIParent)
   frame:SetSize(WIDTH, HEIGHT)
-  frame:SetFrameStrata("DIALOG")
+  frame:SetFrameStrata("FULLSCREEN_DIALOG")
+  frame:SetToplevel(true)
   frame:EnableMouse(true)
   frame:SetMovable(true)
   frame:RegisterForDrag("LeftButton")
@@ -287,15 +288,13 @@ local function create()
 
   local label = FLT.NewFS(frame, nil, "OVERLAY", "GameFontHighlightSmall")
   label:SetPoint("TOPLEFT", 16, -50); label:SetText(L["Edit template"])
-  frame.picker = FLT.SkinBlizz(CreateFrame("DropdownButton", nil, frame, "WowStyle1DropdownTemplate"))
-  frame.picker:SetSize(140, 22)
+  local options = {}
+  for i, t in ipairs(B.TEMPLATES) do options[i] = { key = t.key, label = L[t.label] } end
+  frame.picker = enhancer.PopupDropdown(frame, 140, options, function() return template end, function(key)
+    template = key
+    B.RefreshList()
+  end, function() return child end)
   frame.picker:SetPoint("LEFT", label, "RIGHT", 10, 0)
-  frame.picker:SetupMenu(function(_, menu)
-    for _, t in ipairs(B.TEMPLATES) do
-      menu:CreateRadio(L[t.label], function(key) return template == key end,
-        function(key) template = key; B.RefreshList() end, t.key)
-    end
-  end)
 
   local scroll = FLT.SkinBlizz(CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate"))
   scroll:SetPoint("TOPLEFT", 12, -78)
@@ -329,6 +328,7 @@ function B.ShowList()
   template = Q.Get("bufferTemplate")
   if not frame then create() end
   frame:Show()
+  frame:Raise()
   B.RefreshList()
 end
 

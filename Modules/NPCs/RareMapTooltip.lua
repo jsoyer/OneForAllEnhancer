@@ -91,6 +91,7 @@ function Tip.Show(pin, entry, label)
     end
   end
   if entry.overlay then add(L["Left-click: show every spawn spot"], "GameFontDisableSmall", 0.6, 0.6, 0.6) end
+  if entry.id then add(L["Ctrl+Alt+Left-click: hide this icon"], "GameFontDisableSmall", 0.6, 0.6, 0.6) end
   frame:SetSize(width + 2 * PADDING, -y + PADDING)
   frame:ClearAllPoints()
   frame:SetPoint("BOTTOMLEFT", pin, "TOPRIGHT", 0, 0)

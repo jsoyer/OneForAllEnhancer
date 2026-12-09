@@ -133,7 +133,8 @@ PA.OnChange = PA.Refresh
 local function create()
   frame = CreateFrame("Frame", "OFAEnhancerPaladinAssign", UIParent)
   frame:SetSize(FIRST + (SIZE + GAP) * 11 + 20, 120)
-  frame:SetFrameStrata("DIALOG")
+  frame:SetFrameStrata("FULLSCREEN_DIALOG")
+  frame:SetToplevel(true)
   frame:EnableMouse(true)
   frame:SetMovable(true)
   frame:RegisterForDrag("LeftButton")
@@ -171,6 +172,7 @@ end
 function PA.Show()
   if not frame then create() end
   frame:Show()
+  frame:Raise()
   PA.Refresh()
 end
 

@@ -3,7 +3,8 @@ local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.QoL.On) then return end
 
 local Q = FLT.QoL
-local addon, active
+local addon
+local active = false
 local nativeSort = {}
 local reagentFamily = 0x80000 -- Bagnon's family for the reagent bag.
 local function N(s) return s end
@@ -140,8 +141,8 @@ local function supportedFrame(target)
   return target and (target.id == "inventory" or (target.id == "bank" and addon.IsForever))
 end
 
-local function usesStyle(target)
-  return active and supportedFrame(target) and target:GetOwner() == addon.player and not target:IsCached()
+local function liveTarget(target)
+  return supportedFrame(target) and target:GetOwner() == addon.player and not target:IsCached()
 end
 
 local function ignoresCleanup(bag)
@@ -158,34 +159,64 @@ local function install(bagnon)
   addon = bagnon
   local sorter = addon.Sorting
   local getSpaces, getOrder = sorter.GetSpaces, sorter.GetOrder
+  local start, stop = sorter.Start, sorter.Stop
+  local seen, repeated = {}, 0
+
+  function sorter:Start(target)
+    seen, repeated = {}, 0
+    return start(self, target)
+  end
+
+  function sorter:Stop()
+    seen, repeated = {}, 0
+    return stop(self)
+  end
 
   function sorter:GetSpaces()
     local spaces = getSpaces(self)
-    if not usesStyle(self.target) then return spaces end
-    local excluded, positions, included = {}, {}, {}
-    for i, bag in ipairs(self.target.Bags) do
-      excluded[bag] = (self.target.id == "bank" and (bag > addon.LastBankBag or self.target:IsCached(bag)))
-        or (self.target.id == "inventory" and bag == KEYRING_CONTAINER)
-        or ignoresCleanup(bag)
-      positions[bag] = i
+    if not liveTarget(self.target) then return spaces end
+    if active then
+      local excluded, positions, included = {}, {}, {}
+      for i, bag in ipairs(self.target.Bags) do
+        excluded[bag] = (self.target.id == "bank" and (bag > addon.LastBankBag or self.target:IsCached(bag)))
+          or (self.target.id == "inventory" and bag == KEYRING_CONTAINER)
+          or ignoresCleanup(bag)
+        positions[bag] = i
+      end
+      for _, space in ipairs(spaces) do
+        if not excluded[space.bag] then included[#included + 1] = space end
+      end
+      local reverse = self.target.profile.reverseSort
+      table.sort(included, function(a, b)
+        local va, vb = positions[a.bag], positions[b.bag]
+        if va == vb then va, vb = a.slot, b.slot end
+        if reverse then return va > vb end
+        return va < vb
+      end)
+      for i, space in ipairs(included) do space.index = i end
+      spaces = included
     end
-    for _, space in ipairs(spaces) do
-      if not excluded[space.bag] then included[#included + 1] = space end
+
+    local slots = {}
+    for i, space in ipairs(spaces) do
+      local item = space.item
+      slots[i] = ("%d:%d:%q:%d"):format(space.bag, space.slot,
+        tostring(item.hyperlink or item.itemID or ""), item.stackCount or 0)
     end
-    local reverse = self.target.profile.reverseSort
-    table.sort(included, function(a, b)
-      local va, vb = positions[a.bag], positions[b.bag]
-      if va == vb then va, vb = a.slot, b.slot end
-      if reverse then return va > vb end
-      return va < vb
-    end)
-    for i, space in ipairs(included) do space.index = i end
-    return included
+    local layout = table.concat(slots, "\n")
+    if seen[layout] then
+      repeated = repeated + 1
+      -- No slots to move lets BagBrother stop and reset the broom normally.
+      if repeated >= 20 then return {} end
+    else
+      seen[layout], repeated = true, 0
+    end
+    return spaces
   end
 
   function sorter:GetOrder(spaces, family)
     local order, slots = getOrder(self, spaces, family)
-    if usesStyle(self.target) and (family == 0 or family == reagentFamily) then return arrange(order, slots) end
+    if active and liveTarget(self.target) and (family == 0 or family == reagentFamily) then return arrange(order, slots) end
     return order, slots
   end
 end
@@ -205,7 +236,8 @@ end
 function enhancer.ApplyBagnonSort()
   local enabled = not not Q.Get("bagnonBlizzardStyleSort")
   local bagnon = _G.Bagnon
-  if enabled and not addon and bagnon and bagnon.Inventory and bagnon.Sorting then install(bagnon) end
+  -- Installed even when Blizzard-style sorting is off: the retry guard also protects Bagnon's own sort.
+  if bagnon and bagnon ~= addon and bagnon.Inventory and bagnon.Sorting then install(bagnon) end
   if not addon then return end
   if enabled ~= active and supportedFrame(addon.Sorting.target) then addon.Sorting:Stop() end
   active = enabled

@@ -22,7 +22,7 @@ local defaults = {
   merchantKnownRecipes = false,
   nearbyRareAlerts = false, nearbyRareAlertsPos = { 0, -160 }, nearbyRareLootFound = {}, nearbyRareHistory = {},
   rareAlertNpcs = true, rareAlertContainers = true, rareAlertEvents = true, rareScanWorldMap = true,
-  rareMapNpcs = true, rareMapContainers = true, rareMapEvents = true,
+  rareMapNpcs = true, rareMapContainers = true, rareMapEvents = true, rareMapHidden = {},
   rareAlertSound = true, rareAlertMessages = true, rareAlertButton = true, rareAlertLoot = true,
   bagnonBlizzardStyleSort = false,
   bagnonSortOrder = {},
@@ -32,11 +32,17 @@ local defaults = {
   tipMouseNoUnitFrames = false,
   healBotLowRank = false,
   learnedSpellBar = false,
-  willToSurviveMacro = true,
+
   castTicks = false,
   castTicksChannel = true,
   castTicksQueue = true,
   hunterRangeBar = false, hunterRangePos = { 0, -180 },
+  willToSurvive = false, willToSurviveCharacters = {}, willToSurviveShift = "off",
+  willToSurviveDiscolored = "off", willToSurviveBanner = true, willToSurviveNotices = true,
+  pvpFlagAlerts = false, pvpFlagLogin = true, pvpFlagTerritory = true, pvpFlagBadge = true,
+  pvpFlagNearby = true, pvpFlagTargeted = true, pvpFlagEnemyFlagged = true, pvpFlagGuard = true, pvpFlagGroup = true,
+  pvpFlagQuiet = true, pvpFlagSound = "Master", pvpFlagFlash = true, pvpFlagTaskbar = true, pvpFlagChat = true,
+  pvpFlagClickTarget = true, pvpFlagPing = "warning", pvpFlagPosition = { 0, -235 },
   lootFeedTextStyle = "standard",
   lootFeedStyling = true,
   trainerSpellEnhancements = true,
@@ -58,7 +64,7 @@ local defaults = {
   setArrows = false, setArrowSlots = {},
   setArrowColor1 = { 1, 0.25, 0.25 }, setArrowColor2 = { 0.3, 0.55, 1 }, setArrowColor3 = { 0.3, 1, 0.3 },
   mmExcludedButtons = {}, mapFadeWhileMoving = true,
-  mapSpiritHealers = false, mapQuestPinPriority = true,
+  mapSpiritHealers = false, mapQuestPinPriority = true, mapWowheadLinks = true,
   nearbyTransportTimers = true, mapTransportTimers = true,
   nearbyTransportTimerPos = { 0, -110 },
   shareTransportTimers = true,
@@ -87,8 +93,10 @@ end
 
 SLASH_ONEFORALL_ENHANCER1 = "/ofaenhancer"
 SlashCmdList.ONEFORALL_ENHANCER = function(message)
-  if message and message:match("^%s*willtosurvive%s*$") and enhancer.WillToSurvive then
-    enhancer.WillToSurvive(false)
+  local survival = enhancer.WillToSurvive
+  if message and message:match("^%s*willtosurvive%s*$") and survival and survival.SaveMacro then
+    local result = survival.SaveMacro()
+    if result then print(result) end
     return
   end
   local version = C_AddOns and C_AddOns.GetAddOnMetadata(addon, "Version")

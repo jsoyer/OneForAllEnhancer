@@ -51,11 +51,11 @@ local function refresh()
   for i = 1, #coords, 2 do
     local pin = acquire(child)
     pin:SetScale(scale)
-    pin:SetFrameLevel(level)
+    pin:SetFrameLevel(level + 6) -- above OneForAll's landmarks (+0) and entrances (+5), below its quest icons (+10)
     pin:ClearAllPoints()
     pin:SetPoint("CENTER", child, "TOPLEFT", coords[i] / 100 * width / scale, -coords[i + 1] / 100 * height / scale)
     pin:Show()
-    if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin) end
+    if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin, nil, 6) end
   end
 end
 

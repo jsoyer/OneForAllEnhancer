@@ -158,6 +158,17 @@ function Settings.pages.enhancer(page)
   page:option("rareMapNpcs", "Rare creatures on the world map", "Shows where rare creatures spawn on the world map.", 16)
   page:option("rareMapContainers", "Treasure chests on the world map", "Shows where treasure chests are on the world map.", 16)
   page:option("rareMapEvents", "Events on the world map", "Shows current event markers on the world map.", 16)
+  if enhancer.RareMapPins then
+    local hiddenRow = page:row("Hidden map icons", "Icons you hid with Ctrl+Alt+Left-click on the world map.", 16)
+    local showHidden = UI.GoldButton(hiddenRow, L["Show hidden icons"], 150, 22, nil, 11)
+    showHidden:SetPoint("RIGHT", -10, 0)
+    local function refreshHidden() showHidden:SetEnabled(enhancer.RareMapPins.HiddenCount() > 0) end
+    showHidden:SetScript("OnClick", function()
+      enhancer.RareMapPins.ShowHidden()
+      refreshHidden()
+    end)
+    page:addRefresher(refreshHidden)
+  end
   page:option("questRewardVendorPrices", "Quest reward vendor prices", "Shows the vendor price per item on quest rewards.")
 
   page:heading("Group & Chat")
@@ -212,6 +223,7 @@ function Settings.pages.enhancer(page)
   page:heading("Map & Travel")
   page:option("mapQuestPinPriority", "Quest icons in front", "Draws overlapping OneForAll and Enhancer markers behind quest icons.")
   page:option("mapSpiritHealers", "Spirit Healers on the world map", "Shows Spirit Healer locations on supported zone maps.")
+  page:option("mapWowheadLinks", "Wowhead quest links", "Shows a copyable Wowhead link for the selected quest at the top of the world map.")
   local getTrackingOptions = enhancer.GetTrackingOptions
   if getTrackingOptions then
     local refreshTracking
@@ -367,14 +379,8 @@ function Settings.pages.enhancer(page)
   page:option("hunterPetSkills", "Hunter pet skills on hover", "Shows which pet skills and ranks a beast teaches and whether you have learned them. Hunters only.")
 
   page:heading("Combat & Healing")
-  if enhancer.WillToSurvive then
-    page:option("willToSurviveMacro", "Will to Survive macro",
-      "Allows updating or creating the Will to Survive macro with the button or /ofaenhancer willtosurvive.")
-    local holder = page:row("Will to Survive macro")
-    local button = UI.GoldButton(holder, L["Put macro on cursor"], 200, 22, nil, 11)
-    button:SetPoint("RIGHT", -10, 0)
-    button:SetScript("OnClick", function() enhancer.WillToSurvive(true) end)
-  end
+  if Settings.PvPFlagAlertsSection then Settings.PvPFlagAlertsSection(page) end
+  if Settings.WillToSurviveSection then Settings.WillToSurviveSection(page) end
   page:option("healBotLowRank", "Check HealBot spell ranks", "Offers the highest known rank for HealBot click bindings.")
   page:option("learnedSpellBar", "Offer new spells for the action bar", "Asks to add newly learned abilities to the action bar.")
   page:option("hunterRangeBar", "Hunter range indicator", "Shows whether your target is in melee, the dead zone, shooting range, or too far. Shift-drag to move. Hunters only.")

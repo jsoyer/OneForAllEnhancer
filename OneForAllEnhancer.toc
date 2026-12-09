@@ -8,11 +8,12 @@
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 ## SavedVariables: OneForAllEnhancerDungeonTimes
 ## DefaultState: enabled
-## Version: 1.1.8
+## Version: 1.1.9
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
 Core\Core.lua
+Core\PopupDropdown.lua
 Core\RestockingEvents.lua
 Locales\OneForAll_ruRU.lua
 Locales\Names_ruRU.lua
@@ -50,6 +51,7 @@ Modules\Social\ChatHistory.lua
 Modules\Map\MinimapCollector.lua
 Modules\Map\MinimapTracking.lua
 Modules\Map\WorldMap.lua
+Modules\Map\WowheadLinks.lua
 Data\SpiritHealerLocations.lua
 Modules\Map\SpiritHealerPins.lua
 Modules\Social\PeerComms.lua
@@ -81,8 +83,14 @@ Modules\Combat\LearnedSpellBar.lua
 Data\CastTickSpells.lua
 Data\SurvivalSteps.lua
 Modules\Combat\WillToSurvive.lua
+Modules\Combat\WillToSurviveAction.lua
+Modules\Combat\WillToSurviveFeedback.lua
+Modules\Combat\WillToSurviveView.lua
 Modules\Combat\CastTicks.lua
 Modules\Combat\HunterRange.lua
+Modules\Combat\PvPFlagAlerts.lua
+Modules\Combat\PvPFlagAlertsClick.lua
+Modules\Combat\PvPFlagAlertsView.lua
 Data\BufferSpells.lua
 Modules\Buffer\Buffer.lua
 Modules\Buffer\BufferCast.lua
@@ -114,6 +122,8 @@ Modules\Skins\Native\TalentTrees.lua
 Settings\Builder.lua
 Settings\RestockingPage.lua
 Settings\ShieldBoardPage.lua
+Settings\PvPFlagAlertsPage.lua
+Settings\WillToSurvivePage.lua
 Settings\SetArrowsPage.lua
 Settings\EnhancerPage.lua
 Settings\BufferPage.lua

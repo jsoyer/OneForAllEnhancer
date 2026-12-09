@@ -128,7 +128,10 @@ local function place(entry, live, child, width, height, scale, level)
     pin.tex = pin:CreateTexture(nil, "OVERLAY")
     pin.tex:SetAllPoints()
     pin:SetScript("OnEnter", onEnter) -- the popup hides itself (RareMapTooltip.lua)
-    pin:SetScript("OnMouseDown", function(self, button) if button == "LeftButton" then toggle(self) end end)
+    pin:SetScript("OnMouseDown", function(self, button)
+      if button ~= "LeftButton" then return end
+      if IsControlKeyDown() and IsAltKeyDown() then Pins.Hide(self.entry) else toggle(self) end
+    end)
     pool[used] = pin
   end
   pin.entry = entry
@@ -138,11 +141,11 @@ local function place(entry, live, child, width, height, scale, level)
   local size = live and LIVE_SIZE or SIZE
   pin:SetSize(size, size)
   pin:SetScale(scale)
-  pin:SetFrameLevel(level + (live and 2 or 1))
+  pin:SetFrameLevel(level + (live and 8 or 7)) -- above OneForAll's landmarks (+0) and entrances (+5), below its quest icons (+10)
   pin:ClearAllPoints()
   pin:SetPoint("CENTER", child, "TOPLEFT", entry.x * width / scale, -entry.y * height / scale)
   pin:Show()
-  if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin) end
+  if enhancer.QuestPinPriority then enhancer.QuestPinPriority(pin, nil, live and 8 or 7) end
   local key = entry.overlay and entry.kind .. entry.id
   if key and active[key] and not drawn[key] then
     drawn[key] = true
@@ -150,8 +153,8 @@ local function place(entry, live, child, width, height, scale, level)
   end
 end
 
-local function wanted(kind)
-  return Q.Get("nearbyRareAlerts") and Q.Get(KINDS[kind].key)
+local function wanted(kind, id)
+  return Q.Get("nearbyRareAlerts") and Q.Get(KINDS[kind].key) and not (id and Q.Get("rareMapHidden")[kind .. id])
 end
 
 function Pins.Refresh()
@@ -163,7 +166,7 @@ function Pins.Refresh()
   if not child then return end
   if not byMap then buildIndex() end
   for _, entry in ipairs(byMap[mapID] or {}) do
-    if wanted(entry.kind) and not (enhancer.RareIsDone and enhancer.RareIsDone(entry.kind, entry.id)) then
+    if wanted(entry.kind, entry.id) and not (enhancer.RareIsDone and enhancer.RareIsDone(entry.kind, entry.id)) then
       place(entry, false, child, width, height, scale, level)
     end
   end
@@ -172,11 +175,11 @@ function Pins.Refresh()
   for _, guid in ipairs(api.GetVignettes() or {}) do
     local info = not isSecret(guid) and api.GetVignetteInfo(guid)
     local kind = info and not isSecret(info.atlasName, info.name) and kinds[info.atlasName]
-    local position = kind and wanted(kind) and api.GetVignettePosition(guid, mapID)
+    local object = info and not isSecret(info.objectGUID) and info.objectGUID
+    local id = type(object) == "string" and tonumber(object:match("^[^-]+%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-"))
+    local position = kind and wanted(kind, id) and api.GetVignettePosition(guid, mapID)
     if position then
       local x, y = position:GetXY()
-      local guid = not isSecret(info.objectGUID) and info.objectGUID
-      local id = type(guid) == "string" and tonumber(guid:match("^[^-]+%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-"))
       local spawn = id and enhancer.RareSpawns and enhancer.RareSpawns[kind] and enhancer.RareSpawns[kind][id]
       place({ kind = kind, id = id, name = info.name, x = x, y = y, overlay = spawn and spawn.overlay and spawn.overlay[mapID] },
         true, child, width, height, scale, level)
@@ -207,6 +210,28 @@ local function hook()
     nextRebuild = GetTime() + 1
     Pins.Refresh()
   end)
+end
+
+-- Ctrl+Alt+Left-click: hides one rare, chest or event icon until ShowHidden (saved per character store).
+function Pins.Hide(entry)
+  if not (entry and entry.id) then return end
+  local key, hidden = entry.kind .. entry.id, {}
+  for other, value in pairs(Q.Get("rareMapHidden")) do hidden[other] = value end
+  hidden[key], active[key] = true, nil
+  Q.Set("rareMapHidden", hidden)
+  if enhancer.RareMapTooltip then enhancer.RareMapTooltip.Hide() end
+  Pins.Refresh()
+end
+
+function Pins.HiddenCount()
+  local count = 0
+  for _ in pairs(Q.Get("rareMapHidden")) do count = count + 1 end
+  return count
+end
+
+function Pins.ShowHidden()
+  Q.Set("rareMapHidden", {})
+  Pins.Refresh()
 end
 
 -- Rebuilds the spawn index from enhancer.RareSpawns on the next refresh.

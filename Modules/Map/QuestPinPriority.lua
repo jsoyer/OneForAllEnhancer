@@ -33,8 +33,9 @@ local function addQuest(rects, pin, region)
   rects[#rects + 1] = { left, bottom, right, top, layer, pin:GetFrameLevel() }
 end
 
+-- Townsfolk icons (flight masters, vendors) come from Questie's DrawManualIcon and are no quests.
 local function addQuestieIcon(rects, icon)
-  if not (icon and icon:IsShown()) then return end
+  if not (icon and icon:IsShown()) or icon.isManualIcon then return end
   addQuest(rects, icon)
   if icon.texture then addQuest(rects, icon, icon.texture) end
   if icon.overlayTexture then addQuest(rects, icon, icon.overlayTexture) end
@@ -71,9 +72,35 @@ local function track(pin)
   return original
 end
 
-function enhancer.QuestPinPriority(pin, label)
+-- offset: an Enhancer icon, kept at OneForAll's canvas level + offset, so above OneForAll's icons and below quests.
+function enhancer.QuestPinPriority(pin, label, offset)
   local original = track(pin)
-  if original and label then original.label = label end
+  if not original then return end
+  if label then original.label = label end
+  original.offset = offset
+end
+
+-- Lowers pin under every overlapping blocker that is not below it yet; returns its rect at the final level.
+local function place(pin, original, blockers)
+  local left, bottom, right, top = bounds(pin)
+  if not left then return end
+  local labelLeft, labelBottom, labelRight, labelTop = bounds(original.label, pin)
+  local layer, level = original.layer, original.level
+  for _, quest in ipairs(blockers) do
+    local questLayer, questLevel = quest[5], quest[6]
+    if (layer > questLayer or (layer == questLayer and level >= questLevel))
+        and (overlaps(left, bottom, right, top, quest)
+          or overlaps(labelLeft, labelBottom, labelRight, labelTop, quest)) then
+      layer, level = questLayer, math.max(0, questLevel - 1)
+      if questLevel == 0 and layer > 1 then
+        layer, level = layer - 1, original.level
+      end
+    end
+  end
+  if pin:GetFrameStrata() ~= strata[layer] then pin:SetFrameStrata(strata[layer]) end
+  if pin:GetFrameLevel() ~= level then pin:SetFrameLevel(level) end
+  original.appliedLayer, original.appliedLevel = layer, level
+  return { left, bottom, right, top, layer, level }
 end
 
 local function refresh()
@@ -103,26 +130,20 @@ local function refresh()
     end
     addQuestieIcons(rects)
   end
+  -- Blizzard -> OneForAll -> Enhancer -> quests: our icons first, then OneForAll's go under quests and under ours.
+  -- Quest pins from the map's own range (~2000) sit far below OneForAll's canvas level (~3000), so a lowered icon of
+  -- ours would otherwise end up under OneForAll's icons next to it.
+  local base = landmarks and landmarks.Canvas and select(5, landmarks.Canvas())
+  local blockers = {}
+  for i = 1, #rects do blockers[i] = rects[i] end
   for pin, original in pairs(markers) do
-    local left, bottom, right, top = bounds(pin)
-    if left then
-      local labelLeft, labelBottom, labelRight, labelTop = bounds(original.label, pin)
-      local layer, level = original.layer, original.level
-      for _, quest in ipairs(rects) do
-        local questLayer, questLevel = quest[5], quest[6]
-        if (layer > questLayer or (layer == questLayer and level >= questLevel))
-            and (overlaps(left, bottom, right, top, quest)
-              or overlaps(labelLeft, labelBottom, labelRight, labelTop, quest)) then
-          layer, level = questLayer, math.max(0, questLevel - 1)
-          if questLevel == 0 and layer > 1 then
-            layer, level = layer - 1, original.level
-          end
-        end
-      end
-      if pin:GetFrameStrata() ~= strata[layer] then pin:SetFrameStrata(strata[layer]) end
-      if pin:GetFrameLevel() ~= level then pin:SetFrameLevel(level) end
-      original.appliedLayer, original.appliedLevel = layer, level
+    if original.offset then
+      if base then original.level = base + original.offset end
+      blockers[#blockers + 1] = place(pin, original, rects)
     end
+  end
+  for pin, original in pairs(markers) do
+    if not original.offset then place(pin, original, blockers) end
   end
 end
 

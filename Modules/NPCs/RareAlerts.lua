@@ -150,14 +150,20 @@ local function checkVignette(guid)
   if type(guid) ~= "string" or isSecret(guid) then return end
   local info = vignetteAPI.GetVignetteInfo(guid)
   if not info or isSecret(info.onMinimap, info.onWorldMap, info.atlasName, info.objectGUID) then return end
-  local kind = vignetteKinds[info.atlasName]
+  local id, objectGUID, name = nil, info.objectGUID, info.name
+  -- Like RareScanner's FixVignetteInfo: a known chest is a chest whatever its icon, and keeps its listed name.
+  local chest = objectID(objectGUID)
+  local known = chest and spawns.container and spawns.container[chest]
+  local kind = known and "container" or vignetteKinds[info.atlasName]
   if not kind or not (info.onMinimap or (info.onWorldMap and Q.Get("rareScanWorldMap"))) then return end
-  local id, objectGUID = nil, info.objectGUID
-  if objectGUID and objectGUID ~= "" then
-    id = creatureID(objectGUID) or (kind ~= "npc" and objectID(objectGUID))
+  if known then
+    id = chest
+    if isSecret(name) or not name or name == "" or name == UNKNOWNOBJECT then name = known.name end
+  elseif objectGUID and objectGUID ~= "" then
+    id = creatureID(objectGUID) or (kind ~= "npc" and chest)
     if not id then return end
   end
-  alert(kind, kind == "npc" and (id or guid) or lockPrefix[kind] .. (id or guid), id, info.name)
+  alert(kind, kind == "npc" and (id or guid) or lockPrefix[kind] .. (id or guid), id, name)
 end
 
 local function scanVignettes()
