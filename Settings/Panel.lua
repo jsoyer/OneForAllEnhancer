@@ -19,6 +19,22 @@ local function createSettings(parent, category)
   return content, b
 end
 
+-- OneForAll sizes a tab's name to the whole button, so a long one ran under our "on/total" count: end the name left
+-- of the count, shrink it like OneForAll does (12, 11, 10) and cut it with "..." only if it still doesn't fit.
+local function fitLabel(entry, count)
+  local label = entry._label
+  if not (label and label.GetStringWidth) then return end
+  label:SetPoint("RIGHT", count, "LEFT", -4, 0)
+  label:SetWordWrap(false)
+  local font, _, flags = label:GetFont()
+  if not font then return end
+  for _, size in ipairs({ 12, 11, 10 }) do
+    label:SetFont(font, size, flags)
+    local width = label:GetWidth() or 0
+    if width <= 0 or (label:GetStringWidth() or 0) <= width then break end
+  end
+end
+
 -- Adds the Enhancer pages to the navigation of OneForAll's Quality of Life panel.
 for _, spec in ipairs(UI.panels) do
   if spec.key == "qol" then
@@ -62,11 +78,37 @@ for _, spec in ipairs(UI.panels) do
       local pages = {
         { key = "enhancer", label = N"Enhancer", icon = "Interface\\Icons\\INV_Misc_Gear_01",
           description = N"Additional settings and features for OneForAll." },
-        { key = "restocking", label = N"Restock (Enhancer)", icon = "Interface\\Icons\\INV_Misc_Food_15",
+        { key = "restocking", label = N"Restock (Enh.)", icon = "Interface\\Icons\\INV_Misc_Food_15",
           description = N"Keep supplies in your bags." },
-        { key = "buffer", label = N"Buffer (Enhancer)", icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
+        { key = "buffer", label = N"Buffer (Enh.)", icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
           description = N"Buff yourself and your group with the mouse wheel." },
+        { key = "layers", label = N"Layer Swap (Enh.)", icon = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
+          description = N"Find or host a layer swap." },
+        { key = "rolls", label = N"RollTracker (Enh.)", icon = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
+          description = N"Track /roll results, loot and Need or Greed rolls of your group." },
+        { key = "hunter", label = N"Hunter (Enh.)", icon = "Interface\\Icons\\INV_Weapon_Bow_07",
+          description = N"Range indicator and pet skill tooltips for Hunters." },
+        { key = "shieldboard", label = N"ShieldBoard (Enh.)", icon = "Interface\\Icons\\Spell_Holy_PowerWordShield",
+          description = N"Show absorb shields and class timers near the center of the screen." },
+        { key = "pvp", label = N"PvP (Enh.)", icon = "Interface\\Icons\\INV_BannerPVP_02",
+          description = N"Warns when your PvP flag changes and shows when it will expire." },
+        { key = "meter", label = N"DamageMeter (Enh.)", icon = "Interface\\Icons\\Ability_Warrior_BattleShout",
+          description = N"A small damage and healing meter in the style of Details." },
+        { key = "survival", label = N"Will to Survive (Enh.)", icon = "Interface\\Icons\\INV_Potion_54",
+          description = N"Use a key or action-bar macro for your emergency abilities and consumables." },
+        { key = "rares", label = N"Rares (Enh.)", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+          description = N"Alerts for rare creatures, treasure chests and events nearby." },
+        { key = "transport", label = N"Transport (Enh.)", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+          description = N"Boat, zeppelin, tram and lift timers." },
+        { key = "bagnon", label = N"Bagnon (Enh.)", icon = "Interface\\Icons\\INV_Misc_Bag_08",
+          description = N"Blizzard-style sorting and slot locks for Bagnon." },
+        { key = "skins", label = N"Skins (Enh.)", icon = "Interface\\Icons\\INV_Fabric_Wool_01",
+          description = N"Changes the look of OneForAll's windows. Requires a UI reload." },
       }
+      -- a page whose module did not load gets no button (instead of a second copy of the Enhancer page)
+      for index = #pages, 2, -1 do
+        if not Settings.pages[pages[index].key] then table.remove(pages, index) end
+      end
       local extra, active = {}, nil
 
       -- Search over the options of all Enhancer pages. One result list moves into the page whose box is typed in.
@@ -193,6 +235,7 @@ for _, spec in ipairs(UI.panels) do
           local on = 0
           for _, get in ipairs(b.checks) do if get() then on = on + 1 end end
           count:SetText(on .. "/" .. #b.checks)
+          fitLabel(page.entry, count)
         end
         b.onChange = showCount
         panel:HookScript("OnShow", showCount)

@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - Restock
+## Title-deDE: OneForAll Enhancer - Restock
+## Title-ruRU: OneForAll Enhancer - Пополнение
+## Author: Merdos
+## Notes: Buys food, drink, ammo and reagents at merchants.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Data\RestockingItems.lua
+Core\RestockingEvents.lua
+Modules\Merchant\Restocking.lua
+Settings\RestockingPage.lua

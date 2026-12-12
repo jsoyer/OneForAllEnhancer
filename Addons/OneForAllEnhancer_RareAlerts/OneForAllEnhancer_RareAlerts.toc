@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - Rare Mobs
+## Title-deDE: OneForAll Enhancer - Rare Mobs
+## Title-ruRU: OneForAll Enhancer - Редкие существа
+## Author: Merdos
+## Notes: Alerts for rare creatures, treasure chests and events nearby.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Data\RareNpcIDs.lua
+Data\RareLoot.lua
+Data\RareSpawns.lua
+Modules\NPCs\RareAlertView.lua
+Modules\NPCs\RareAlerts.lua
+Modules\NPCs\RareMapPins.lua
+Modules\NPCs\RareMapTooltip.lua
+Settings\RareAlertsPage.lua

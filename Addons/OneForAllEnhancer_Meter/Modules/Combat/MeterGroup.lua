@@ -1,0 +1,139 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+local Meter, core = enhancer.Meter, enhancer.MeterCore
+enhancer.MeterCore = nil -- the files above share it; the rest of the addon talks to enhancer.Meter only
+if not (FLT and FLT.QoL and Meter and core and core.NewWindow and core.PlaceAll) then return end
+local Q = FLT.QoL
+
+-- The meter's windows: loading, adding and closing them, the menu actions, locking, and the update ticker.
+-- How they hang together and get moved or resized is in MeterLayout.lua.
+local windows = core.windows
+
+local function shown() return Q.Get("meterEnabled") and true or false end
+
+local function updateAllControls()
+  for _, win in pairs(windows) do core.UpdateControls(win) end
+end
+
+local function build(cfg)
+  local win = core.NewWindow(cfg)
+  windows[cfg.id] = win
+  return win
+end
+
+function Meter.AddWindow()
+  local id = 0
+  for _, cfg in ipairs(core.list) do id = math.max(id, cfg.id or 0) end
+  local cfg = { id = id + 1, mode = "damage", segment = "current", w = 160, h = 75 }
+  core.list[#core.list + 1] = cfg
+  local win = build(cfg)
+  core.PlaceAll()
+  win.frame:SetShown(shown())
+  win:Refresh()
+  core.Save()
+  return win
+end
+
+local function closeWindow(win)
+  if #core.list <= 1 then return end
+  core.Ungroup(win)
+  for i, cfg in ipairs(core.list) do
+    if cfg == win.cfg then table.remove(core.list, i); break end
+  end
+  windows[win.cfg.id] = nil
+  win.frame:Hide()
+  core.PlaceAll()
+  core.Save()
+  updateAllControls()
+end
+
+function core.MenuPick(win, key)
+  local kind, value = key:match("^(%a+):(.+)$")
+  if kind == "mode" then win.cfg.mode = value
+  elseif kind == "seg" then win.cfg.segment = value
+  elseif key == "add" then Meter.AddWindow(); return
+  elseif key == "ungroup" then core.Ungroup(win); updateAllControls(); return
+  elseif key == "lock" then win.cfg.locked = not win.cfg.locked or nil; core.UpdateControls(win)
+  elseif key == "close" then closeWindow(win); return
+  elseif key == "reset" then Meter.ConfirmReset(); return
+  elseif key == "settings" then Meter.OpenSettings(); return
+  end
+  core.Save()
+  win:Refresh()
+end
+
+-- OneForAll's settings window on the "DamageMeter (Enh.)" page.
+function Meter.OpenSettings()
+  if FLT.OpenPanel then FLT:OpenPanel("qol") end
+  if enhancer.settingsAttached and FLT.UI and FLT.UI.QoLSelect then FLT.UI.QoLSelect("meter") end
+end
+
+function Meter.AllLocked()
+  for _, cfg in ipairs(core.list) do
+    if not cfg.locked then return false end
+  end
+  return #core.list > 0
+end
+
+function Meter.SetAllLocked(on)
+  for _, cfg in ipairs(core.list) do cfg.locked = on and true or nil end
+  core.Save()
+  updateAllControls()
+end
+
+function Meter.Refresh()
+  if not shown() then return end
+  for _, win in pairs(windows) do win:Refresh() end
+end
+core.Refresh = Meter.Refresh
+
+function Meter.ApplyLook()
+  for _, win in pairs(windows) do win:ApplyLook() end
+end
+
+-- Asks first: the reset also clears Details, which reads the same server data.
+if StaticPopupDialogs then
+  StaticPopupDialogs.OFAENHANCER_METER_RESET = {
+    text = FLT.L["Reset all meter data? This also clears Details."],
+    button1 = YES, button2 = NO, OnAccept = function() Meter.Reset() end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+  }
+end
+function Meter.ConfirmReset()
+  if StaticPopup_Show then StaticPopup_Show("OFAENHANCER_METER_RESET") else Meter.Reset() end
+end
+
+local ticker
+function Meter.SetEnabled(on)
+  Q.Set("meterEnabled", on and true or false)
+  for _, win in pairs(windows) do win.frame:SetShown(on) end
+  if on and not ticker and C_Timer and C_Timer.NewTicker then
+    ticker = C_Timer.NewTicker(0.5, Meter.Refresh)
+  elseif not on and ticker then
+    ticker:Cancel()
+    ticker = nil
+  end
+  Meter.Refresh()
+end
+
+local function load()
+  local list = core.Copy(Q.Get("meterWindows"))
+  if type(list) ~= "table" or #list == 0 then list = { { id = 1, mode = "damage", segment = "current", w = 160, h = 75 } } end
+  core.list = list
+  for _, cfg in ipairs(list) do build(cfg) end
+  core.PlaceAll()
+  updateAllControls()
+  Meter.SetEnabled(shown())
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then load()
+  elseif C_Timer and C_Timer.After then
+    -- after a fight the server drops the secrecy a moment later; then the effective-time numbers can be worked out
+    C_Timer.After(1, Meter.Refresh)
+    C_Timer.After(3, Meter.Refresh)
+  end
+end)

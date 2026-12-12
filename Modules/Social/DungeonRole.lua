@@ -1,51 +1,71 @@
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
-if not (FLT and FLT.QoL and FLT.QoL.On and CreateFrame and InCombatLockdown
-    and GetLFGRoles and SetLFGRoles and GetLFGMode and LE_LFG_CATEGORY_LFD) then return end
+if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.QoL.On and CreateFrame and InCombatLockdown
+    and IsInGroup and LE_PARTY_CATEGORY_HOME and UnitGroupRolesAssigned and UnitSetRole
+    and C_LFGListRoles and C_LFGListRoles.GetRoles and C_LFGListRoles.SetRoles
+    and C_LFGList and C_LFGList.HasActiveEntryInfo and C_Timer and C_Timer.After) then return end
 
 local Q = FLT.QoL
-local browser
-local pending = Q.Get("defaultDungeonRoleEnabled")
+local events = CreateFrame("Frame")
+local join = "defaultDungeonRoleJoin"
+local pending, waitingFor
 
 local function apply()
-  if not (pending and browser and browser:IsVisible()) or InCombatLockdown() then return end
-  if GetLFGMode(LE_LFG_CATEGORY_LFD) then return end
-
+  local trigger = pending
+  if not trigger then return end
+  pending, waitingFor = nil, nil
+  if not Q.Get("defaultDungeonRoleEnabled") or not Q.Get(trigger) then return end
   local role = Q.Get("defaultDungeonRole")
-  local tank, healer, damage = role == "TANK", role == "HEALER", role == "DAMAGER"
-  local button = tank and LFDQueueFrameRoleButtonTank
-      or healer and LFDQueueFrameRoleButtonHealer
-      or damage and LFDQueueFrameRoleButtonDPS
-  if not (button and button:IsEnabled()) or button.permDisabled
-      or (button.lockedIndicator and button.lockedIndicator:IsShown()) then return end
-
-  local leader, currentTank, currentHealer, currentDamage = GetLFGRoles()
-  if tank ~= currentTank or healer ~= currentHealer or damage ~= currentDamage then
-    if SetLFGRoles(leader, tank, healer, damage) == false then return end
+  if role ~= "TANK" and role ~= "HEALER" and role ~= "DAMAGER" then return end
+  if InCombatLockdown() then
+    pending, waitingFor = trigger, "PLAYER_REGEN_ENABLED"
+    return
   end
-  pending = false
+
+  if IsInGroup(LE_PARTY_CATEGORY_HOME) then
+    if UnitGroupRolesAssigned("player") ~= role then UnitSetRole("player", role) end
+  elseif trigger ~= join then
+    if C_LFGList.HasActiveEntryInfo() then
+      pending, waitingFor = trigger, "LFG_LIST_ACTIVE_ENTRY_UPDATE"
+      return
+    end
+    local current = C_LFGListRoles.GetRoles()
+    local tank, healer, dps = role == "TANK", role == "HEALER", role == "DAMAGER"
+    if current and current.tank == tank and current.healer == healer and current.dps == dps then return end
+    if not current or not C_LFGListRoles.SetRoles({ tank = tank, healer = healer, dps = dps }) then
+      pending, waitingFor = trigger, "ADDON_LOADED"
+    end
+  end
 end
 
-local function update()
-  pending = Q.Get("defaultDungeonRoleEnabled")
-  apply()
+local function request(trigger)
+  pending, waitingFor = nil, nil
+  if not Q.Get("defaultDungeonRoleEnabled") or not Q.Get(trigger) then return end
+  pending = trigger
+  -- Let Blizzard finish restoring the listing or group roster first.
+  C_Timer.After(0, apply)
 end
 
-local function attach()
-  if not LFDQueueFrame then return end
-  browser = LFDQueueFrame
-  browser:HookScript("OnShow", apply)
-  apply()
-  return true
+local function changed()
+  request("defaultDungeonRoleEnabled")
 end
+Q.On("defaultDungeonRoleEnabled", changed)
+Q.On("defaultDungeonRole", changed)
 
-Q.On("defaultDungeonRoleEnabled", update)
-Q.On("defaultDungeonRole", update)
-
-if not attach() then
-  local events = CreateFrame("Frame")
-  events:RegisterEvent("ADDON_LOADED")
-  events:SetScript("OnEvent", function(self)
-    if attach() then self:UnregisterEvent("ADDON_LOADED") end
-  end)
-end
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+events:SetScript("OnEvent", function(self, event, first, reload)
+  if event == "PLAYER_ENTERING_WORLD" then
+    self:UnregisterEvent(event)
+    -- Ignore group restoration during login and reload.
+    self:RegisterEvent("GROUP_JOINED")
+    if reload then request("defaultDungeonRoleReload")
+    elseif first then request("defaultDungeonRoleLogin") end
+  elseif event == "GROUP_JOINED" then
+    if first == LE_PARTY_CATEGORY_HOME then request(join) end
+  elseif event == waitingFor and (event ~= "ADDON_LOADED" or first == "Blizzard_GroupFinder_VanillaStyle") then
+    apply()
+  end
+end)

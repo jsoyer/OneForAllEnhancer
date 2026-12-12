@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - ShieldBoard
+## Title-deDE: OneForAll Enhancer - ShieldBoard
+## Title-ruRU: OneForAll Enhancer - ShieldBoard
+## Author: Merdos
+## Notes: Shows absorb shields and class timers near the center of the screen.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Modules\Combat\ShieldBoardOptions.lua
+Modules\Combat\ShieldBoard.lua
+Modules\Combat\ShieldBoardView.lua
+Settings\ShieldBoardPage.lua

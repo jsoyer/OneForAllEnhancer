@@ -1,0 +1,81 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+local Settings, Meter = enhancer.Settings, enhancer.Meter
+if not (FLT and Settings and Meter and Meter.SetEnabled) then return end
+
+local Q, L, UI = FLT.QoL, FLT.L, FLT.UI
+local function N(text) return text end -- texts passed on to page:row
+
+local function button(holder, label, width, onClick, anchor)
+  local b = UI.GoldButton(holder, L[label], width, 22, nil, 11)
+  if anchor then b:SetPoint("RIGHT", anchor, "LEFT", -8, 0) else b:SetPoint("RIGHT", -10, 0) end
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+-- A row with a colour swatch for a saved { r, g, b } setting.
+local function colourSwatch(page, label, description, key, default)
+  local holder = page:row(label, description)
+  local colour = UI.GoldButton(holder, "", 50, 22, nil, 11)
+  colour:SetPoint("RIGHT", -10, 0)
+  local swatch = colour:CreateTexture(nil, "OVERLAY")
+  swatch:SetSize(30, 12)
+  swatch:SetPoint("CENTER")
+  local function saved()
+    local c = Q.Get(key)
+    return type(c) == "table" and c or default
+  end
+  local function showColour() local c = saved(); swatch:SetColorTexture(c[1], c[2], c[3], 1) end
+  colour:SetScript("OnClick", function()
+    UI.PickColor(saved(), function(r, g, b)
+      Q.Set(key, { r, g, b })
+      showColour()
+      Meter.ApplyLook()
+    end)
+  end)
+  page:addRefresher(showColour)
+end
+
+-- The "DamageMeter (Enh.)" tab.
+function Settings.pages.meter(page)
+  page:heading("DamageMeter")
+  local function enabled() return Q.Get("meterEnabled") end
+  page:checkbox("DamageMeter", "A small damage and healing meter in the style of Details.", nil, enabled, function(value)
+    Meter.SetEnabled(value)
+    page.refreshLayout()
+  end)
+  local finish = page:collapsible(enabled)
+
+  page:heading("Meter windows")
+  page:checkbox("Lock all meter windows", "Hover a window for its own lock button, the resize grips and Ungroup.", nil,
+    Meter.AllLocked, Meter.SetAllLocked)
+  page:checkbox("Hide realm names", "Shows \"Name\" instead of \"Name-Realm\", like Details.", nil,
+    function() return Q.Get("meterHideRealm") end, function(value) Q.Set("meterHideRealm", value); Meter.Refresh() end)
+  page:checkbox("Keep meter windows on screen", "Windows and their groups stop at the edge of the game window, like Details.", nil,
+    function() return Q.Get("meterClampToScreen") end, function(value) Q.Set("meterClampToScreen", value); Meter.ApplyLook() end)
+  local opacity = page:row("Background opacity", "0 is see-through like Details; higher values give a grey background.")
+  page:slider(opacity, 0, 100, function() return Q.Get("meterBgAlpha") or 0 end,
+    function(value) Q.Set("meterBgAlpha", value); Meter.ApplyLook() end, 5)
+  colourSwatch(page, N"Background colour", N"Colour of the window background.", "meterBgColor", { 0.094, 0.094, 0.094 })
+  page:heading("Meter text")
+  local rowSize = page:row("Player font size")
+  page:slider(rowSize, 8, 24, function() return Q.Get("meterRowFontSize") or 14 end,
+    function(value) Q.Set("meterRowFontSize", value); Meter.ApplyLook() end)
+  colourSwatch(page, N"Player text colour", nil, "meterRowColor", { 1, 1, 1 })
+  local titleSize = page:row("Title font size")
+  page:slider(titleSize, 8, 24, function() return Q.Get("meterTitleFontSize") or 12 end,
+    function(value) Q.Set("meterTitleFontSize", value); Meter.ApplyLook() end)
+  colourSwatch(page, N"Title text colour", N"Colour of the display name and the fight timer.", "meterTitleColor", { 1, 1, 1 })
+  local windows = page:row("Meter windows", "Use a window's icons to change its display or segment. Drag a window next to another one to attach it.")
+  button(windows, "Add window", 110, function() Meter.AddWindow() end)
+
+  page:heading("Meter resets")
+  page:option("meterResetLogout", "Reset on logout")
+  page:option("meterResetLogin", "Reset on login")
+  page:option("meterResetReload", "Reset on reload")
+  page:option("meterResetDungeon", "Reset on entering a new dungeon",
+    "Only when the dungeon or raid differs from the last one: dying and running back in keeps the numbers.")
+  local now = page:row("Reset meter", "Clears all meter data. This also clears Details.")
+  button(now, "Reset meter", 110, function() Meter.ConfirmReset() end)
+  finish()
+end

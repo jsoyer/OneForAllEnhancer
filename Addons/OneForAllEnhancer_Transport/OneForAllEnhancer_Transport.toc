@@ -1,0 +1,31 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - Transport
+## Title-deDE: OneForAll Enhancer - Transport
+## Title-ruRU: OneForAll Enhancer - Транспорт
+## Author: Merdos
+## Notes: Boat, zeppelin, tram and lift timers.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Data\TransportData.lua
+Data\TransportWaypoints.lua
+Data\LiftTimings.lua
+Modules\Map\TransportDockWatch.lua
+Modules\Map\TransportAPI.lua
+Modules\Map\TransportWaypoints.lua
+Modules\Map\TransportPeerSync.lua
+Modules\Map\TransportMeasurements.lua
+Modules\Map\TransportLifts.lua
+Modules\Map\TransportTimerView.lua
+Modules\Map\TransportRealm.lua
+Modules\Map\TransportSightings.lua
+Modules\Map\TransportRide.lua
+Modules\Map\TransportMapTimers.lua
+Modules\Map\TransportSharing.lua
+Modules\Map\TransportTimers.lua
+Settings\TransportPage.lua

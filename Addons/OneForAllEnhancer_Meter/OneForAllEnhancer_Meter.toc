@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - Damage Meter
+## Title-deDE: OneForAll Enhancer - Damage Meter
+## Title-ruRU: OneForAll Enhancer - Измеритель
+## Author: Merdos
+## Notes: A small damage and healing meter in the style of Details.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Modules\Combat\Meter.lua
+Modules\Combat\MeterLog.lua
+Modules\Combat\MeterResets.lua
+Modules\Combat\MeterWindow.lua
+Modules\Combat\MeterToolbar.lua
+Modules\Combat\MeterLayout.lua
+Modules\Combat\MeterGroup.lua
+Settings\MeterPage.lua

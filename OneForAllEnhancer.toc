@@ -3,18 +3,19 @@
 ## Author: Merdos
 ## Notes: Additional settings and features for OneForAll.
 ## Notes-ruRU: Дополнительные настройки и функции для OneForAll.
+## Group: OneForAllEnhancer
 ## Dependencies: OneForAll
-## OptionalDeps: Auctionator, Bagnon, HealBot
+## OptionalDeps: Auctionator, HealBot
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
-## SavedVariables: OneForAllEnhancerDungeonTimes
+# OneForAllEnhancerRollTracker belongs to OneForAllEnhancer_RollTracker; it stays here so saved rolls survive the move.
+## SavedVariables: OneForAllEnhancerDungeonTimes, OneForAllEnhancerRollTracker
 ## DefaultState: enabled
-## Version: 1.1.9
+## Version: 1.2.0
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
 Core\Core.lua
 Core\PopupDropdown.lua
-Core\RestockingEvents.lua
 Locales\OneForAll_ruRU.lua
 Locales\Names_ruRU.lua
 Locales\Russian.lua
@@ -28,25 +29,17 @@ Data\TrainerCosts.lua
 Modules\NPCs\TrainerSpells.lua
 Modules\NPCs\TrainAll.lua
 Modules\NPCs\BookAlerts.lua
+Modules\NPCs\MobGlowView.lua
+Modules\NPCs\MobGlow.lua
 Modules\Social\BuffThanks.lua
 Modules\Bags\LootFeedStyle.lua
 Modules\Tooltips\TooltipMouse.lua
-Data\RareNpcIDs.lua
-Data\RareLoot.lua
-Data\RareSpawns.lua
-Modules\NPCs\RareAlertView.lua
-Modules\NPCs\RareAlerts.lua
 Modules\Map\QuestPinPriority.lua
-Modules\NPCs\RareMapPins.lua
-Modules\NPCs\RareMapTooltip.lua
-Data\RestockingItems.lua
-Modules\Merchant\Restocking.lua
 Modules\Merchant\WishlistOverview.lua
 Modules\Merchant\KnownRecipes.lua
 Modules\Map\Flights.lua
 Modules\Tooltips\PlayerTalents.lua
 Modules\Tooltips\GatheringSkill.lua
-Modules\Tooltips\HunterPetSkills.lua
 Modules\NPCs\QuestRewardPrices.lua
 Modules\Social\ChatHistory.lua
 Modules\Map\MinimapCollectorBar.lua
@@ -56,83 +49,24 @@ Modules\Map\WorldMap.lua
 Modules\Map\WowheadLinks.lua
 Data\SpiritHealerLocations.lua
 Modules\Map\SpiritHealerPins.lua
+Modules\Map\FishingLevels.lua
 Modules\Social\PeerComms.lua
 Modules\Social\GroupLanguage.lua
 Modules\Social\DungeonRole.lua
 Modules\Social\GroupSearchFilter.lua
-Data\TransportData.lua
-Data\TransportWaypoints.lua
-Data\LiftTimings.lua
-Modules\Map\TransportDockWatch.lua
-Modules\Map\TransportAPI.lua
-Modules\Map\TransportWaypoints.lua
-Modules\Map\TransportPeerSync.lua
-Modules\Map\TransportMeasurements.lua
-Modules\Map\TransportLifts.lua
-Modules\Map\TransportTimerView.lua
-Modules\Map\TransportRealm.lua
-Modules\Map\TransportSightings.lua
-Modules\Map\TransportRide.lua
-Modules\Map\TransportMapTimers.lua
-Modules\Map\TransportSharing.lua
-Modules\Map\TransportTimers.lua
 Modules\Map\Dungeon.lua
 Modules\Merchant\Wishlist.lua
 Modules\Merchant\SetArrows.lua
-Modules\Combat\ShieldBoardOptions.lua
-Modules\Combat\ShieldBoard.lua
-Modules\Combat\ShieldBoardView.lua
-Modules\Bags\BagnonSort.lua
-Modules\Bags\BagnonSlots.lua
 Modules\Bags\EasyItemDestroy.lua
 Modules\Combat\HealBotRanks.lua
 Modules\Combat\LearnedSpellBar.lua
 Data\CastTickSpells.lua
-Data\SurvivalSteps.lua
-Modules\Combat\WillToSurvive.lua
-Modules\Combat\WillToSurviveAction.lua
-Modules\Combat\WillToSurviveFeedback.lua
-Modules\Combat\WillToSurviveView.lua
 Modules\Combat\CastTicks.lua
-Modules\Combat\HunterRange.lua
-Modules\Combat\PvPFlagAlerts.lua
-Modules\Combat\PvPFlagAlertsClick.lua
-Modules\Combat\PvPFlagAlertsView.lua
-Data\BufferSpells.lua
-Modules\Buffer\Buffer.lua
-Modules\Buffer\BufferScan.lua
-Modules\Buffer\BufferCast.lua
-Modules\Buffer\BufferReminder.lua
-Modules\Buffer\PaladinAssign.lua
-Modules\Buffer\PallyPowerSync.lua
-Modules\Buffer\PaladinAssignView.lua
-Modules\Buffer\BufferListView.lua
 Modules\Interface\InfoBarRates.lua
+Modules\Interface\Macros.lua
 Modules\Map\DungeonTimes.lua
 Modules\Map\DungeonTimesView.lua
-Modules\Skins\Skins.lua
-Modules\Skins\Native\Shared.lua
-Modules\Skins\Native\Art.lua
-Modules\Skins\Native\Controls.lua
-Modules\Skins\Native\Panels.lua
-Modules\Skins\Native\Tabs.lua
-Modules\Skins\Native\Window.lua
-Modules\Skins\Native\WindowButtons.lua
-Modules\Skins\Native\GearSlots.lua
-Modules\Skins\Native\CharacterBackdrop.lua
-Modules\Skins\Native\ModelControls.lua
-Modules\Skins\Native\Widgets.lua
-Modules\Skins\Native\MinimapBar.lua
-Modules\Skins\Native\SettingsPage.lua
-Modules\Skins\Native\TalentTreeArt.lua
-Modules\Skins\Native\TalentBar.lua
-Modules\Skins\Native\TalentTrees.lua
 Settings\Builder.lua
-Settings\RestockingPage.lua
-Settings\ShieldBoardPage.lua
-Settings\PvPFlagAlertsPage.lua
-Settings\WillToSurvivePage.lua
 Settings\SetArrowsPage.lua
 Settings\EnhancerPage.lua
-Settings\BufferPage.lua
 Settings\Panel.lua

@@ -1,0 +1,222 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+local Meter, core = enhancer.Meter, enhancer.MeterCore
+if not (FLT and FLT.QoL and FLT.UI and Meter and core and CreateFrame) then return end
+local Q, L = FLT.QoL, FLT.L
+
+-- One meter window, drawn like the user's Details skin "Minimalistic": no title bar, the display name and timer just
+-- above the window (outside its size, as in Details), 13 px BantoBar rows with 1 px gap, class colours, spec icons
+-- and "1. Name" / "total (per second)". Its toolbar and hover controls are in MeterToolbar.lua.
+local ASSETS = "Interface\\AddOns\\OneForAllEnhancer\\Assets\\Meter\\"
+local FONT, BAR = ASSETS .. "AccidentalPresidency.ttf", ASSETS .. "BantoBar"
+local ROW_H, GAP, TITLE_H = 13, 1, 16
+core.ROW_H, core.TITLE_H = ROW_H, TITLE_H
+local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
+
+local function setFont(fs, size)
+  if not fs:SetFont(FONT, size, "") then fs:SetFont(STANDARD_TEXT_FONT, size - 2, "") end
+  fs:SetShadowColor(0, 0, 0, 1)
+  fs:SetShadowOffset(1, -1)
+end
+core.SetFont = setFont
+
+-- The user's size and colour for player rows ("Row") or the title and timer ("Title"); white like Details by default.
+local function style(fs, part, size)
+  setFont(fs, Q.Get("meter" .. part .. "FontSize") or size)
+  local c = Q.Get("meter" .. part .. "Color")
+  if type(c) ~= "table" then c = { 1, 1, 1 } end
+  fs:SetTextColor(c[1], c[2], c[3])
+end
+
+local function classColor(class)
+  if not core.secret(class) and class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] then
+    local c = RAID_CLASS_COLORS[class]
+    return c.r, c.g, c.b
+  end
+  return 0.6, 0.6, 0.6
+end
+
+local function setIcon(texture, row)
+  local icon, class = row.icon, row.class
+  if not core.secret(icon) and icon and icon ~= 0 then
+    texture:SetTexture(icon)
+    texture:SetTexCoord(0, 1, 0, 1)
+  elseif not core.secret(class) and class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class] then
+    texture:SetTexture(CLASS_ICONS)
+    texture:SetTexCoord(unpack(CLASS_ICON_TCOORDS[class]))
+  else
+    texture:SetTexture(nil)
+  end
+end
+
+local function iconText(icon)
+  if not icon then return "" end
+  return "|T" .. icon .. ":14:14:0:0:64:64:5:59:5:59|t "
+end
+
+-- The tooltip of a row: the player's spells in this display, or the events before a death.
+local function spellTooltip(win, row, mode)
+  local spells, total = Meter.Spells(mode.key, win.cfg.segment, row.guid, row.creatureID)
+  for i = 1, math.min(#spells, 12) do
+    local s = spells[i]
+    local right = Meter.Short(s.total)
+    if not core.secret(total) and not core.secret(s.total) and total and s.total and total > 0 then
+      right = ("%s (%.1f%%)"):format(right, s.total / total * 100)
+    end
+    GameTooltip:AddDoubleLine(iconText(s.icon) .. tostring(s.name or s.id), right, 1, 1, 1, 1, 1, 1)
+  end
+  if #spells == 0 then GameTooltip:AddLine(L["No spells recorded."], 0.7, 0.7, 0.7) end
+end
+
+local function deathTooltip(row)
+  local events = not core.secret(row.deathRecapID) and row.deathRecapID and C_DeathRecap and C_DeathRecap.GetRecapEvents
+    and C_DeathRecap.GetRecapEvents(row.deathRecapID)
+  if type(events) ~= "table" or #events == 0 then
+    GameTooltip:AddLine(L["No death recap available."], 0.7, 0.7, 0.7)
+    return
+  end
+  for i = 1, math.min(#events, 12) do
+    local e = events[i]
+    local name = e.spellName or (e.spellId and core.SpellInfo(e.spellId)) or L["Melee"]
+    local source = e.sourceName and (" (" .. e.sourceName .. ")") or ""
+    GameTooltip:AddDoubleLine(name .. source, "-" .. Meter.Short(e.amount or 0), 1, 1, 1, 1, 0.3, 0.3)
+  end
+end
+
+local function rowEnter(bar)
+  local win, row = bar.win, bar.data
+  if not row then return end
+  local mode = Meter.MODE[win.cfg.mode] or Meter.MODES[1]
+  GameTooltip:SetOwner(bar, "ANCHOR_NONE")
+  GameTooltip:ClearAllPoints()
+  GameTooltip:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 2)
+  GameTooltip:AddLine(Meter.DisplayName(row.name), classColor(row.class))
+  if mode.kind == "death" then deathTooltip(row)
+  elseif mode.type then spellTooltip(win, row, mode)
+  else GameTooltip:AddDoubleLine(L[mode.label], Meter.RightText(mode, row), 1, 1, 1, 1, 1, 1) end
+  GameTooltip:Show()
+end
+
+local function dragScripts(frame, win)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", function() core.DragStart(win) end)
+  frame:SetScript("OnDragStop", function() core.DragStop(win) end)
+end
+
+local function newRow(win, index)
+  local bar = CreateFrame("StatusBar", nil, win.frame)
+  bar:SetHeight(ROW_H)
+  bar:SetPoint("TOPLEFT", 0, -(index - 1) * (ROW_H + GAP))
+  bar:SetPoint("TOPRIGHT", 0, -(index - 1) * (ROW_H + GAP))
+  bar:SetStatusBarTexture(BAR)
+  local back = bar:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints()
+  back:SetColorTexture(0, 0, 0, 0.15)
+  bar.icon = bar:CreateTexture(nil, "OVERLAY")
+  bar.icon:SetSize(ROW_H, ROW_H)
+  bar.icon:SetPoint("LEFT", 0, 0)
+  bar.right = bar:CreateFontString(nil, "OVERLAY")
+  style(bar.right, "Row", 14)
+  bar.right:SetPoint("RIGHT", -2, 0)
+  bar.right:SetJustifyH("RIGHT")
+  bar.left = bar:CreateFontString(nil, "OVERLAY")
+  style(bar.left, "Row", 14)
+  bar.left:SetPoint("LEFT", bar.icon, "RIGHT", 2, 0)
+  bar.left:SetPoint("RIGHT", bar.right, "LEFT", -4, 0)
+  bar.left:SetJustifyH("LEFT")
+  bar.left:SetWordWrap(false)
+  bar.win = win
+  bar:EnableMouse(true)
+  bar:SetScript("OnEnter", rowEnter)
+  bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  dragScripts(bar, win)
+  return bar
+end
+
+local Window = {}
+Window.__index = Window
+
+function core.NewWindow(cfg)
+  local win = setmetatable({ cfg = cfg, rows = {} }, Window)
+  local frame = CreateFrame("Frame", nil, UIParent)
+  win.frame = frame
+  frame:SetFrameStrata("LOW")
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  dragScripts(frame, win)
+  win.bg = frame:CreateTexture(nil, "BACKGROUND")
+  win.bg:SetAllPoints()
+  local title = CreateFrame("Button", nil, frame)
+  win.title = title
+  title:SetHeight(TITLE_H)
+  title:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
+  title:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
+  title:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  title:SetScript("OnClick", function() core.OpenMenu(win, "all", title) end)
+  dragScripts(title, win)
+  win.titleText = title:CreateFontString(nil, "OVERLAY")
+  win.titleText:SetPoint("LEFT", 3, 0)
+  win.titleText:SetJustifyH("LEFT")
+  -- one line only: a long title ends in "..." and the fight timer beside it always stays whole
+  win.titleText:SetWordWrap(false)
+  if win.titleText.SetMaxLines then win.titleText:SetMaxLines(1) end
+  win.clockText = title:CreateFontString(nil, "OVERLAY")
+  win.clockText:SetJustifyH("RIGHT")
+  frame:SetScript("OnSizeChanged", function() win:Refresh() end)
+  core.BuildToolbar(win)
+  core.BuildControls(win)
+  win:ApplyLook()
+  return win
+end
+
+function Window:ApplyLook()
+  local c = Q.Get("meterBgColor")
+  if type(c) ~= "table" then c = { 0.094, 0.094, 0.094 } end
+  self.bg:SetColorTexture(c[1], c[2], c[3], (Q.Get("meterBgAlpha") or 0) / 100)
+  core.UpdateControls(self)
+  core.ApplyClamp(self)
+  style(self.titleText, "Title", 12)
+  style(self.clockText, "Title", 12)
+  for _, bar in ipairs(self.rows) do
+    style(bar.left, "Row", 14)
+    style(bar.right, "Row", 14)
+  end
+end
+
+-- Rows that fit into the window's height (the title sits above it).
+function core.RowsThatFit(height)
+  return math.max(0, math.floor((height + GAP) / (ROW_H + GAP)))
+end
+
+function Window:Refresh()
+  local cfg = self.cfg
+  local mode = Meter.MODE[cfg.mode] or Meter.MODES[1]
+  if not mode then return end
+  local rows, top, duration = Meter.Rows(mode.key, cfg.segment)
+  local title = L[mode.label]
+  if cfg.segment == "overall" then title = title .. " - " .. L["Overall"] end
+  local clock = Meter.Clock(duration)
+  self.titleText:SetText(title)
+  self.clockText:SetText(clock ~= "" and ("[" .. clock .. "]") or "")
+  local fit = core.RowsThatFit(self.frame:GetHeight())
+  if not core.secret(top) and (type(top) ~= "number" or top <= 0) then top = 1 end
+  for i = 1, math.max(fit, #self.rows) do
+    local row = rows[i]
+    local bar = self.rows[i]
+    if row and i <= fit then
+      bar = bar or newRow(self, i)
+      self.rows[i] = bar
+      bar.data = row
+      bar:SetMinMaxValues(0, top)
+      bar:SetValue(row.total)
+      bar:SetStatusBarColor(classColor(row.class))
+      setIcon(bar.icon, row)
+      bar.left:SetText(("%d. %s"):format(i, Meter.DisplayName(row.name)))
+      bar.right:SetText(Meter.RightText(mode, row))
+      bar:Show()
+    elseif bar then
+      bar.data = nil
+      bar:Hide()
+    end
+  end
+end

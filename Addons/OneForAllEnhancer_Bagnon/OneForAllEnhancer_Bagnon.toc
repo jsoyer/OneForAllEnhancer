@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - Bagnon
+## Title-deDE: OneForAll Enhancer - Bagnon
+## Title-ruRU: OneForAll Enhancer - Bagnon
+## Author: Merdos
+## Notes: Blizzard-style sorting and slot locks for Bagnon.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer, Bagnon
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Modules\Bags\BagnonSort.lua
+Modules\Bags\BagnonSlots.lua
+Settings\BagnonPage.lua

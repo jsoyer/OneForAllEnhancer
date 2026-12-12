@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - PvP Flag Alerts
+## Title-deDE: OneForAll Enhancer - PvP-Statuswarnungen
+## Title-ruRU: OneForAll Enhancer - Предупреждения PvP
+## Author: Merdos
+## Notes: Warns when your PvP flag changes and shows when it will expire.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Modules\Combat\PvPFlagAlerts.lua
+Modules\Combat\PvPFlagAlertsClick.lua
+Modules\Combat\PvPFlagAlertsView.lua
+Settings\PvPFlagAlertsPage.lua

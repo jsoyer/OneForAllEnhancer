@@ -53,6 +53,16 @@ function Builder:row(label, description, indent, tip)
   return holder
 end
 
+-- "Macro for /cmd" with a Copy Macro button (Modules/Interface/Macros.lua); icon is a name under Interface\Icons.
+function Builder:macro(name, body, icon)
+  local holder = self:row("Macro for %s", "Puts the macro on your cursor: drop it on an action bar.")
+  holder.title:SetText(L["Macro for %s"]:format(body))
+  local copy = UI.GoldButton(holder, L["Copy Macro"], 150, 22, nil, 11)
+  copy:SetPoint("RIGHT", -10, 0)
+  copy:SetScript("OnClick", function() if enhancer.CopyMacro then enhancer.CopyMacro(name, body, icon) end end)
+  return holder
+end
+
 function Builder:heading(label)
   self.section = label
   UI.SectionTitle(self.rowParent, L[label], 4, self.y, -8)

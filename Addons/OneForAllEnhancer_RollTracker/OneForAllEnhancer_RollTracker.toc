@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - RollTracker
+## Title-deDE: OneForAll Enhancer - RollTracker
+## Title-ruRU: OneForAll Enhancer - RollTracker
+## Author: Merdos
+## Notes: Tracks /roll results, loot and Need or Greed rolls of your group.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Modules\Social\RollTracker.lua
+Modules\Social\RollTrackerLoot.lua
+Modules\Social\RollTrackerView.lua
+Modules\Social\RollTrackerLootView.lua
+Settings\RollTrackerPage.lua

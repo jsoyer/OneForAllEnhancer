@@ -9,9 +9,12 @@ if not (FLT and FLT.QoL and FLT.QoL.DEFAULTS and FLT.UI and FLT.SafeCall) then
   return
 end
 enhancer.OneForAll = FLT
+FLT.Enhancer = enhancer -- shared with the OneForAllEnhancer_* sub-addons (see their Init.lua)
 
 local Q = FLT.QoL
 local defaults = {
+  layerSwap = true, layerHost = false, layerAccept = true, layerLeave = true,
+  layerLocked = false, layerPosition = { 0, 0 },
   playerTooltipTalents = true,
   gatheringSkillRequirements = false,
   skinningSkillRequirements = false,
@@ -19,6 +22,11 @@ local defaults = {
   shareGroupLanguage = true,
   showGroupLanguage = true,
   questRewardVendorPrices = true,
+  corpseGlow = false,
+  corpseGlowAll = true,
+  enemyGlow = false,
+  enemyGlowQuestOnly = false,
+  questObjectGlow = false,
   merchantKnownRecipes = false,
   nearbyRareAlerts = false, nearbyRareAlertsPos = { 0, -160 }, nearbyRareLootFound = {}, nearbyRareHistory = {},
   rareAlertNpcs = true, rareAlertContainers = true, rareAlertEvents = true, rareScanWorldMap = true,
@@ -51,7 +59,19 @@ local defaults = {
   dungeonQuestLinks = true,
   dungeonTimes = true,
   defaultDungeonRoleEnabled = false, defaultDungeonRole = "DAMAGER",
+  defaultDungeonRoleLogin = true, defaultDungeonRoleJoin = true, defaultDungeonRoleReload = false,
   groupSearchFilter = false,
+  rollTracker = false, rollTrackerAutoOpen = true, rollTrackerPos = { 0, 0 }, rollTrackerSize = { 260, 280 }, rollBgAlpha = 100,
+  rollWorld = true, rollPvP = false, rollDungeon = true, rollRaid = true,
+  rollIgnoreDouble = false, rollRejectBounds = false, rollPromote69 = false, rollMainOff = false, rollShowNotRolled = true,
+  rollClearOnClose = true, rollClearOnAnnounce = true, rollCloseOnAnnounce = true, rollCloseOnClear = true,
+  rollClearOnStart = false, rollOpenOnStart = false, rollClassColors = true, rollClassIcons = true, rollGuildRank = true,
+  rollAutoAnnounce = false, rollAnnounceList = 1, rollAnnounceIgnoreDouble = true, rollAnnounceRejectBounds = false,
+  rollAutoCountdown = false, rollCountdown = 5, rollCountdownRefresh = 3,
+  rollLoot = false, rollCsvTab = false, rollLootSmallFont = true, rollLootShort = false, rollLootIcons = true,
+  rollLootSolo = true, rollLootParty = true, rollLootSmallRaid = true, rollLootBigRaid = true, rollLootMax = 1000,
+  rollLootWhitelist = "", rollLootRarity = { [2] = true, [3] = true, [4] = true, [5] = true, [6] = true }, rollLootTypes = {},
+  rollLootCSV = "%yy%-%mm%-%dd%;%HH%:%MM%;%name%;%iid%;%icount%", rollLootRolls = true,
   infoBarRates = true,
   enhancedMinimapCollector = true,
   autoMinimapTracking = false, autoMinimapTrackingSpell = 2383,
@@ -65,6 +85,7 @@ local defaults = {
   setArrowColor1 = { 1, 0.25, 0.25 }, setArrowColor2 = { 0.3, 0.55, 1 }, setArrowColor3 = { 0.3, 1, 0.3 },
   mmExcludedButtons = {}, mapFadeWhileMoving = true,
   mapSpiritHealers = false, mapQuestPinPriority = true, mapWowheadLinks = true,
+  mapFishingLevels = true,
   nearbyTransportTimers = true, mapTransportTimers = true,
   nearbyTransportTimerPos = { 0, -110 },
   shareTransportTimers = true,
@@ -78,7 +99,14 @@ local defaults = {
   buffer = false, bufferWheelUp = true, bufferWheelDown = true, bufferSkipCities = true, bufferTarget = true, bufferGroupOnly = true,
   bufferRebuffTime = 60, bufferRebuffTimes = {}, bufferAutoTemplate = true, bufferTemplate = "solo",
   bufferPaladinAutoOpen = false, bufferPaladinPos = { 0, 120 }, bufferPallyPower = true, bufferListPos = { 0, 0 },
-  bufferKey = "", bufferReminder = true, bufferReminderSound = false, bufferReminderPos = { 0, 0 },
+  bufferKey = "", bufferReminder = true, bufferIgnoreMana = true, bufferReminderSound = false, bufferReminderPos = { 0, 0 },
+  meterEnabled = true, meterHideRealm = true, meterClampToScreen = true, meterBgAlpha = 0, meterBgColor = { 0.094, 0.094, 0.094 },
+  meterRowFontSize = 14, meterTitleFontSize = 12, meterRowColor = { 1, 1, 1 }, meterTitleColor = { 1, 1, 1 },
+  meterResetLogout = true, meterResetLogin = false, meterResetReload = false, meterResetDungeon = true,
+  meterResetPending = false, meterLastInstanceID = 0,
+  -- the user's Details: damage done of the current fight, and beside it of the whole session
+  meterWindows = { { id = 1, mode = "damage", segment = "current", w = 161, h = 75 },
+    { id = 2, mode = "damage", segment = "overall", w = 168, h = 75, attach = 1, side = "LEFT" } },
 }
 for key, value in pairs(defaults) do Q.DEFAULTS[key] = value end
 
@@ -91,14 +119,29 @@ if Q.Get("enhancedMinimapCollector") then
   end
 end
 
-SLASH_ONEFORALL_ENHANCER1 = "/ofaenhancer"
-SlashCmdList.ONEFORALL_ENHANCER = function(message)
-  local survival = enhancer.WillToSurvive
-  if message and message:match("^%s*willtosurvive%s*$") and survival and survival.SaveMacro then
-    local result = survival.SaveMacro()
-    if result then print(result) end
-    return
+-- Every other Enhancer command (SLASH_ONEFORALL_ENHANCER_<NAME>) also runs as /ofae <command>, without its slash
+-- and "ofa": /ofae rt = /rt, /ofae sortdebug = /ofasortdebug. Commands of turned-off sub-addons are not registered.
+local function subCommand(command)
+  if command == "" then return end
+  for key, handler in pairs(SlashCmdList) do
+    if type(key) == "string" and key:find("^ONEFORALL_ENHANCER_") then
+      local index, slash = 1, _G["SLASH_" .. key .. "1"]
+      while type(slash) == "string" do
+        local name = slash:lower():gsub("^/", "")
+        if command == name or command == (name:gsub("^ofa", "")) then return handler end
+        index = index + 1
+        slash = _G["SLASH_" .. key .. index]
+      end
+    end
   end
+end
+
+SLASH_ONEFORALL_ENHANCER1 = "/ofaenhancer"
+SLASH_ONEFORALL_ENHANCER2 = "/ofae"
+SlashCmdList.ONEFORALL_ENHANCER = function(message)
+  local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  local handler = subCommand(command:lower())
+  if handler then return handler(rest) end
   local version = C_AddOns and C_AddOns.GetAddOnMetadata(addon, "Version")
   FLT:OpenPanel("qol")
   if enhancer.settingsAttached then

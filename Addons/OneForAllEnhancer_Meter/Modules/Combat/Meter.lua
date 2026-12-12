@@ -1,0 +1,174 @@
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+if not (FLT and FLT.QoL) then return end
+
+-- Data side of the meter. On this client Details reads Blizzard's C_DamageMeter instead of the combat log, so the meter
+-- does the same. Its values can be secret during combat: they may be shown (SetText, SetValue, AbbreviateNumbers) but
+-- not used in arithmetic, so every calculation checks them first.
+local Q = FLT.QoL
+local DM = C_DamageMeter
+local TYPE = Enum and Enum.DamageMeterType or {}
+local SESSION = Enum and Enum.DamageMeterSessionType or {}
+local function N(text) return text end
+
+local Meter = {}
+local core = { Meter = Meter }
+enhancer.Meter, enhancer.MeterCore = Meter, core
+
+local function secret(value) return issecretvalue and issecretvalue(value) or false end
+core.secret = secret
+
+-- kind: "rate" shows "total (per second)", "count" the total only, "death" the time of death.
+-- log: filled from the combat log by MeterLog.lua, because C_DamageMeter has no such type.
+local MODES = {
+  { key = "damage", label = N"Damage", type = TYPE.DamageDone, kind = "rate" },
+  { key = "dps", label = N"DPS", type = TYPE.Dps, kind = "rate", perSecondFirst = true },
+  { key = "healing", label = N"Healing", type = TYPE.HealingDone, kind = "rate" },
+  { key = "hps", label = N"HPS", type = TYPE.Hps, kind = "rate", perSecondFirst = true },
+  { key = "absorbs", label = N"Absorbs", type = TYPE.Absorbs, kind = "rate" },
+  { key = "overheal", label = N"Overheal", log = "overheal", kind = "rate" },
+  { key = "interrupts", label = N"Interrupts", type = TYPE.Interrupts, kind = "count" },
+  { key = "dispels", label = N"Dispels", type = TYPE.Dispels, kind = "count" },
+  { key = "cc", label = N"Banishes and crowd control", log = "cc", kind = "count" },
+  { key = "taken", label = N"Damage Taken", type = TYPE.DamageTaken, kind = "rate" },
+  { key = "enemy", label = N"Enemy Damage Taken", type = TYPE.EnemyDamageTaken, kind = "rate" },
+  { key = "deaths", label = N"Deaths", type = TYPE.Deaths, kind = "death" },
+}
+Meter.MODES = {}
+Meter.MODE = {}
+for _, mode in ipairs(MODES) do
+  if mode.type or mode.log then
+    Meter.MODES[#Meter.MODES + 1] = mode
+    Meter.MODE[mode.key] = mode
+  end
+end
+Meter.SEGMENTS = { { key = "current", label = N"Current fight" }, { key = "overall", label = N"Overall" } }
+
+local function session(segment)
+  if segment == "overall" then return SESSION.Overall end
+  return SESSION.Current
+end
+
+-- Number format of the user's Details (Western system on this client): 1.23B, 1.23M, 12K, 1.2K, 999.
+local BREAKS = { { 1e9, "B", 1e7, 100 }, { 1e6, "M", 1e4, 100 }, { 1e4, "K", 1e3, 1 }, { 1e3, "K", 100, 10 }, { 0, "", 1, 1 } }
+local DECIMALS = { [1] = "%d", [10] = "%.1f", [100] = "%.2f" }
+local abbreviateConfig
+if AbbreviateNumbers and CreateAbbreviateConfig then
+  local list = {}
+  for _, b in ipairs(BREAKS) do
+    list[#list + 1] = { breakpoint = math.max(b[1], 0.000001), abbreviation = b[2], significandDivisor = b[3],
+      fractionDivisor = b[4], abbreviationIsGlobal = false }
+  end
+  abbreviateConfig = { config = CreateAbbreviateConfig(list) }
+end
+function Meter.Short(value)
+  if secret(value) then
+    if abbreviateConfig then return AbbreviateNumbers(value, abbreviateConfig) end
+    return value
+  end
+  if type(value) ~= "number" then return "" end
+  if abbreviateConfig then return AbbreviateNumbers(value, abbreviateConfig) end
+  for _, b in ipairs(BREAKS) do
+    if value >= b[1] then
+      return DECIMALS[b[4]]:format(math.floor(value / b[3]) / b[4]) .. b[2]
+    end
+  end
+  return DECIMALS[1]:format(math.floor(value))
+end
+
+-- Seconds of the segment, or nil while the server keeps it secret.
+function Meter.Duration(segment)
+  local seconds = DM and DM.GetSessionDurationSeconds and DM.GetSessionDurationSeconds(session(segment))
+  if secret(seconds) or type(seconds) ~= "number" then return nil end
+  return seconds
+end
+
+-- Details' "effective time": the total over the length of the whole fight, the same divisor for everyone.
+-- While a value is secret, Blizzard's own per-second number is shown instead.
+function Meter.PerSecond(total, apiPerSecond, duration)
+  if secret(total) or type(total) ~= "number" or not duration or duration <= 0 then return apiPerSecond end
+  return total / duration
+end
+
+-- "Name-Realm" becomes "Name" while the option is on. A secret name can't be cut in Lua; Blizzard's Ambiguate may
+-- still do it, otherwise it stays whole until the fight is over.
+function Meter.DisplayName(name)
+  if not Q.Get("meterHideRealm") then return name end
+  if secret(name) then
+    if Ambiguate then
+      local ok, short = pcall(Ambiguate, name, "short")
+      if ok then return short end
+    end
+    return name
+  end
+  if type(name) ~= "string" then return name end
+  return name:match("^([^%-]+)%-.") or name
+end
+
+function Meter.Clock(seconds)
+  if type(seconds) ~= "number" or secret(seconds) then return "" end
+  seconds = math.floor(seconds)
+  return ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
+end
+
+-- Rows of a mode and segment: list of { name, class, icon, guid, total, perSecond, deathRecapID, deathTime },
+-- the largest total (for the bar length) and the segment's seconds.
+function Meter.Rows(modeKey, segment)
+  local mode = Meter.MODE[modeKey] or Meter.MODES[1]
+  local duration = Meter.Duration(segment)
+  if mode.log then return core.LogRows(mode.log, segment) end
+  local rows, top = {}, 0
+  local data = DM and DM.GetCombatSessionFromType and DM.GetCombatSessionFromType(session(segment), mode.type)
+  local sources = data and data.combatSources
+  if type(sources) ~= "table" then return rows, top, duration end
+  for i = 1, #sources do
+    local s = sources[i]
+    rows[#rows + 1] = { name = s.name, class = s.classFilename, icon = s.specIconID, guid = s.sourceGUID,
+      total = s.totalAmount, perSecond = Meter.PerSecond(s.totalAmount, s.amountPerSecond, duration),
+      deathRecapID = s.deathRecapID, deathTime = s.deathTimeSeconds, creatureID = s.sourceCreatureID }
+  end
+  top = data.maxAmount
+  if not secret(top) and top == nil then top = rows[1] and rows[1].total or 0 end
+  return rows, top, duration
+end
+
+-- Right-hand text of a row, as Details' "%s (%s)" (total and per second).
+function Meter.RightText(mode, row)
+  if mode.kind == "death" then return Meter.Clock(row.deathTime) end
+  if mode.kind == "count" then return Meter.Short(row.total) end
+  if mode.perSecondFirst then return ("%s (%s)"):format(Meter.Short(row.perSecond), Meter.Short(row.total)) end
+  return ("%s (%s)"):format(Meter.Short(row.total), Meter.Short(row.perSecond))
+end
+
+function core.SpellInfo(id)
+  if C_Spell and C_Spell.GetSpellInfo then
+    local info = C_Spell.GetSpellInfo(id)
+    if type(info) == "table" then return info.name, info.iconID end
+  end
+  if GetSpellInfo then
+    local name, _, icon = GetSpellInfo(id)
+    return name, icon
+  end
+end
+
+-- The spells one player used in this mode, biggest first: list of { id, name, icon, total }, and the player's total.
+function Meter.Spells(modeKey, segment, guid, creatureID)
+  local mode = Meter.MODE[modeKey]
+  if not (mode and mode.type and DM and DM.GetCombatSessionSourceFromType) then return {}, nil end
+  local data = DM.GetCombatSessionSourceFromType(session(segment), mode.type, guid, creatureID)
+  local spells, list = data and data.combatSpells, {}
+  if type(spells) ~= "table" then return list, nil end
+  for i = 1, #spells do
+    local s = spells[i]
+    local name, icon = core.SpellInfo(s.spellID)
+    list[#list + 1] = { id = s.spellID, name = name, icon = icon, total = s.totalAmount }
+  end
+  return list, data.totalAmount
+end
+
+-- Clears every segment. The data is the server's, so this also clears Details, which reads the same data.
+function Meter.Reset()
+  if DM and DM.ResetAllCombatSessions then DM.ResetAllCombatSessions() end
+  if core.ResetLog then core.ResetLog() end
+  if core.Refresh then core.Refresh() end
+end
