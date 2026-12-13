@@ -6,28 +6,65 @@ OneForAll Enhancer is a companion addon for **OneForAll** in **World of Warcraft
 
 ## Features
 
-Use **Quality of Life → Enhancer** to choose which features to use. Options that change what loads take effect after `/reload`. **Wishlist overview** is under **Wishlist**, with its grouping and window options below it. The original interface-language dropdown controls the UI language.
+Options are under **Quality of Life → Enhancer** (`/ofae`). Larger features have their own **(Enh.)** pages in the Quality of Life sidebar. Options that change what loads take effect after `/reload`.
 
-- **Merchant restocking** tops up food, drinks, ammo, bandages, poisons, and spell reagents to your per-character targets. Hold **Shift** when opening a merchant to skip that visit.
-- **ShieldBoard** displays absorb amounts, shield duration, Weakened Soul, and Inner Fire on customizable arcs with optional sound alerts.
-- **Class trainer costs** shows base spell prices and level subtotals before your first trainer visit. Prices seen at a trainer take priority, and higher ranks of learned talents are included.
-- **Dungeons and travel** adds clickable boss quest markers, color-coded flight-point status, destination map links, and optional world-map fading while you move.
-- **Transport timers** show countdowns near boat, zeppelin, skycutter, and Deeprun Tram stops, beside OneForAll Map Landmarks pins, and while riding. Board while docked and stand still as the transport pulls away. An ambiguous route may need a loading transition or the next stop to identify it. Supported dockmaster calls can also start a timer. A `~` marks an estimate. Both displays and sharing are on by default under **Quality of Life → Enhancer → Map & Travel**. Sharing exchanges sightings with other Enhancer users in your guild, party, or raid. Enable **Lift timers** to learn local lift schedules by riding. Enable **Use live DockWatch timings** to use estimates when DockWatch is installed and ready.
-- **Info Bar** adds XP per hour, estimated time to level, and net gold per hour. Right-click the bar to add them. Left-click any of the new values to pause, resume, or reset the shared session. `/reload` preserves the session.
-- **HealBot spell ranks** offers higher ranks for HealBot click bindings and lets you keep intentional downranks. Turn on **Check HealBot spell ranks** under **Quality of Life → Enhancer → Combat & Healing**. **Check now** also scans HealBot while the option is enabled.
-- **Hunter range indicator** shows whether your target is in melee, the dead zone, Auto Shot range, or too far, with the yard bracket. Turn it on under **Quality of Life → Enhancer → Combat & Healing**. Hold Shift and drag to move the bar.
-- **Bagnon sorting** adds optional Blizzard-style sorting and a separate **Alt-click to lock Bagnon slots** toggle under **Quality of Life → Enhancer → Bags & Loot**. Enable the toggle to lock or unlock slots with Alt-left-click outside combat. If OneForAll uses that shortcut to mark junk, use **Lock Item Slots** in Bagnon's sort menu instead. A small padlock marks locked slots, which the local sorter skips.
-- **Wishlist and Loot Feed** adds a source-grouped wishlist with a movable pop-out and three Loot Feed text styles.
-- **Auctionator wishlist sync** maintains a separate shopping list of tradeable wishlist items. Enable **Sync wishlist with Auctionator** under **Quality of Life → Enhancer → Wishlist**.
-- **Minimap collector** groups addon buttons behind a movable toggle, with per-button exclusions, saved drag order, and separate controls for the toggle and popup sizes.
-- **Tooltips and chat** adds player talent summaries, quest reward vendor prices, mouse-tooltip controls, persistent chat history, and an option to hide the docked Combat Log tab.
-- **Gathering skill requirements** shows required and current profession skill when you hover over supported herbs and ore veins in the world. Enable it under **Quality of Life → Enhancer → Tooltips**.
-- **Skinning skill requirements** shows required and current Skinning skill on beasts, dragonkin and skinnable corpses (1 up to level 10, 10 per level up to 20, then five times the level). Enable it under **Quality of Life → Enhancer → Tooltips**.
-- **Group game language** shows the shared WoW client language in group members' tooltips. Sharing with your current party or raid and displaying the tooltip line are enabled by default and can be turned off separately under **Quality of Life → Enhancer → Group & Chat**.
-- **Alerts and buff thanks** adds alerts for nearby rares, treasure chests and events, with a click-to-target button and world map icons, a quick way to turn off library book alerts, and custom buff thank-you messages.
-- **Translations** cover every Enhancer option and message in all of OneForAll's languages (English, German, French, Spanish, Portuguese (Brazil)) and in Russian. Enhancer adds Russian to OneForAll's language dropdown, with localized names for supported game content.
+### New in 1.2.0
 
-**Many more to come.** I’ll remove individual Enhancer features once OneForAll adds them.
+- **Optional sub-addons**: 13 feature packs ship as separate folders (Bagnon, Buffer, Hunter, LayerSwap, Meter, PvPFlagAlerts, RareAlerts, Restocking, RollTracker, ShieldBoard, Skins, Transport, WillToSurvive). Disable any of them in the AddOns list to skip its code and hide its settings.
+- **Damage Meter** compares current and overall damage, DPS, healing, HPS, absorbs, overheal, interrupts, dispels, crowd control, damage taken and deaths. Windows snap together into groups and can be resized and locked. You choose the fonts, colours and background opacity, and resets can run automatically.
+- **Layer Swap** (`/layer`) shows the layers in your zone and swaps you to another one with the help of other LayerSwap users, even in combat and without hourly limits. You can target a layer, ask your guild or host for others (opt-in).
+- **Roll Tracker** (`/rt`) lists group rolls sorted, with class colours and guild ranks. It can announce rounds, run countdowns, remind missing players and announce winners or ties, and it can also do raid rolls. **Loot Rolls** shows Need/Greed winners with an optional, filterable loot history.
+
+### Group Finder and dungeons
+
+- **Group Finder filters** hide solo listings by role and class. Existing groups stay visible.
+- **Default Dungeon Finder role** preselects Tank, Healer or DPS the first time you open Dungeon Finder after login or reload.
+- **Dungeon History** includes a **Times archive** with character and account-wide averages. Click quest markers in the dungeon tracker to open the matching quests.
+
+### Combat, buffs and survival
+
+- **Mouse-wheel Buffer** casts the next missing buff outside combat. Use the wheel or bind a key, choose who gets each buff, and set a movable reminder with optional sound. `/buffer` opens the buff list.
+- **Buffer templates and timers** configure Tank, Healer and DPS separately for parties and raids, set individual recast times for timed buffs, and limit buffing to your group.
+- **Paladin assignments** choose blessings and auras and sync with SmartBuff or PallyPower users.
+- **Will to Survive** builds one emergency key or macro from your class defensives, racial, healthstones and healing potions. Steps can be ordered automatically or by hand, and Shift can be reserved for consumables.
+- **PvP Flag Alerts** warn when your PvP flag turns on, count down until it expires, and point out nearby enemies, enemies targeting you, actions that may flag you, and flagged group members.
+- **ShieldBoard** displays absorb amounts, shield duration, Weakened Soul and Inner Fire on customizable arcs with optional sounds.
+- **HealBot rank checks** find higher spell ranks for your click bindings and let you keep intentional downranks.
+- **Cast bar tools** show channel ticks and the spell queue zone. An optional prompt places newly learned abilities in a free action bar slot.
+- **Hunter tools** show melee range, the dead zone and Auto Shot range with Hawk Eye adjustment. Beast tooltips show teachable pet skills and the ranks you've learned.
+
+### Maps, travel and alerts
+
+- **Rare, treasure and event alerts** include sounds, click-to-target for rares, map pins, spawn areas, loot previews and last-seen details. Ctrl+Alt-click a map icon to hide it.
+- **Transport timers** show observed and shared countdowns for boats, zeppelins and skycutters, plus Deeprun Tram and lift timings. Optional DockWatch integration can supply estimates.
+- **Map tools** add Spirit Healer pins, color-coded flight master status, minimum fishing skill per zone, copyable Wowhead quest links, quest icons in front, and automatic minimap tracking. World-map fading uses OneForAll's adjustable setting when available.
+- **Sparkles** adds the golden glow to lootable corpses, living enemies (optionally quest targets only) and nearby quest objects, independently of herb tracking.
+- **Library book alerts** offer a button to turn off future book popups.
+
+### Bags, vendors and gear
+
+- **Automatic restocking** tops up food, drinks, ammo, bandages, poisons and spell reagents to your per-character targets. Hold **Shift** when opening a merchant to skip that visit.
+- **Restocking priorities** skip purchases you cannot afford in full and avoid buying lower-tier food or drinks when you already carry a better tier.
+- **Merchant recipes** you already know can be highlighted in green.
+- **Class trainer costs** show spell prices and level subtotals before your first trainer visit, including higher ranks of learned talents. **Train All** learns available skills when you can afford the full cost.
+- **Bagnon sorting** reorders item groups and free slots. Lock slots to keep items in place and see their stack counts from the first opening. An optional Alt-left-click shortcut toggles the lock.
+- **Easy item destruction** skips the typing step while keeping the confirmation click.
+- **Wishlist tools** group items by source, offer a movable pop-out and sync tradeable wishlist items to Auctionator.
+- **Equipment set arrows** show upgrades for up to three saved gear sets, each with its own stat weights and color.
+- **Loot Feed** offers three text styles.
+
+### Tooltips, chat and interface
+
+- **Tooltips** show player talents, gathering and skinning requirements, and quest reward vendor prices. You can keep unit-frame tooltips in their usual positions.
+- **Chat tools** keep chat history, share your client language with your party or raid, customize buff thank-you messages and optionally hide the docked Combat Log tab.
+- **Minimap collector** groups addon buttons behind a movable toggle, with drag-to-reorder icons, exclusions and a resizable popup.
+- **Info Bar** shows XP per hour, estimated time to level and net gold per hour. Use the timer controls to pause, resume or reset the session.
+- **Commands and macros**: `/ofae` reaches every Enhancer command (`/ofae rt`, `/ofae willtosurvive`, …). **Copy Macro** puts a ready-made macro for `/ofae`, `/layer`, `/rt` or `/buffer` on your cursor.
+- **Window opacity** adjusts the background of Roll Tracker, Layer Swap, the buff list and blessing assignments without fading text or buttons.
+- **Settings search and Native UI** help you find Enhancer options and optionally give OneForAll windows a Blizzard-style appearance.
+- **Languages** include English, German, French, Spanish, Brazilian Portuguese and Russian. On a Russian client, supported game content can also use localized names.
+
+When OneForAll adds a feature, I retire the overlapping Enhancer feature where possible.
 
 ## Standalone transport API
 
@@ -39,8 +76,8 @@ After reloading on a moving transport, stand still so Enhancer can match the tri
 
 1. Install and enable **OneForAll**.
 2. Download the `OneForAllEnhancer-<version>.zip` addon package. [Latest release](https://github.com/pacokeks/OneForAllEnhancer/releases/latest)
-3. Extract the `OneForAllEnhancer` folder into `_forever_/Interface/AddOns/`. The manifest should be at `_forever_/Interface/AddOns/OneForAllEnhancer/OneForAllEnhancer.toc`.
-4. Enable **OneForAll Enhancer** in the game's AddOns list. Type `/ofaenhancer` to open **Quality of Life → Enhancer**. Merchant restocking has its own **Restock (Enhancer)** entry directly below it.
+3. Extract **all** folders (`OneForAllEnhancer` and every `OneForAllEnhancer_…` folder) into `_forever_/Interface/AddOns/`. The manifest should be at `_forever_/Interface/AddOns/OneForAllEnhancer/OneForAllEnhancer.toc`.
+4. Enable **OneForAll Enhancer** in the game's AddOns list and turn off any sub-addon you don't need. Type `/ofae` to open **Quality of Life → Enhancer**.
 
 ## Feedback and support
 
