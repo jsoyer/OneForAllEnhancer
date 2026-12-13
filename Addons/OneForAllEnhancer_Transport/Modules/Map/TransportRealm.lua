@@ -1,3 +1,4 @@
+-- Realm keys, so shared transport sightings only count on the realm they came from.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.IsSecret) then return end

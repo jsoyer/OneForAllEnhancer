@@ -1,3 +1,4 @@
+-- Matches recorded positions against the route waypoints, to find a ride after /reload on a moving transport.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local paths = enhancer.TransportWaypoints

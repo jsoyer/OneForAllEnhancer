@@ -1,3 +1,4 @@
+-- Optional live timings from DockWatch, when it is installed and ready.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.IsSecret) then return end

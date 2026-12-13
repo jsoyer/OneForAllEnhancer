@@ -1,3 +1,4 @@
+-- Settings page of the Will to Survive sub-addon.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local W, Settings = enhancer.WillToSurvive, enhancer.Settings

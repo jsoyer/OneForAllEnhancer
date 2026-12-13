@@ -2,7 +2,7 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
 
--- The alert RareScanner shows: sound, raid-warning text, chat line and a secure click-to-target button.
+-- The alert: sound, raid-warning text, chat line and a secure click-to-target button.
 local Q, L = FLT.QoL, FLT.L
 local position = "nearbyRareAlertsPos"
 local View = {}
@@ -65,7 +65,7 @@ local function build()
   end)
 end
 
--- Loot bar like RareScanner's: the first ten existing items of the list, sorted by quality,
+-- Loot bar: the first ten existing items of the list, sorted by quality,
 -- drop chance and name once their data has loaded. shortcut: no "upgrade first" order.
 local MAX_ITEMS, ICON_SIZE = 10, 20
 local icons, lootQuery = {}, 0
@@ -179,7 +179,7 @@ local function update()
   nameText:SetText(current.name)
   hintText:SetText(npc and L["Click to target"] or L["Not targetable"])
   button:SetAttribute("macrotext", npc and "/cleartarget\n/targetexact " .. current.name or "")
-  -- shortcut: model by creature ID; RareScanner has display IDs per NPC. Add a table if models stay empty.
+  -- shortcut: model by creature ID, no display ID table. Add one if models stay empty.
   if npc and current.id and model.SetCreature then
     model:ClearModel()
     model:SetCreature(current.id)

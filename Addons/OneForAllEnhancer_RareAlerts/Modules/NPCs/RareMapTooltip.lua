@@ -3,8 +3,8 @@ local FLT = enhancer.OneForAll
 local view = enhancer.RareAlertView
 if not (FLT and view) then return end
 
--- The world map popup of a rare, chest or event, like RareScanner's: last seen, killed or opened, loot and
--- the click hint. Unlike a GameTooltip it can be hovered (RareScanner: LibQTip with an auto-hide delay), so
+-- The world map popup of a rare, chest or event: last seen, killed or opened, loot and
+-- the click hint. Unlike a GameTooltip it can be hovered (it hides after a short delay), so
 -- its items show their own tooltip and can be linked.
 local L = FLT.L
 local ICON, ROW, MAX_ICONS, PADDING = 20, 10, 20, 8

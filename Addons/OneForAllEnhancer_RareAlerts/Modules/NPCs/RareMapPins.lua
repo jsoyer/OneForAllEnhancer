@@ -2,7 +2,7 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
 
--- World map icons like RareScanner's: one icon per rare or chest and map, and larger icons for the rare,
+-- World map icons: one icon per rare or chest and map, and larger icons for the rare,
 -- chest and event markers the game reports right now. Left-click an icon to show all its spawn spots in a
 -- colour of its own (up to ten at once, the oldest is replaced); right-click a spot to hide them. Built like OneForAll's map landmarks
 -- (MapLandmarks.lua): a reused pin pool, hooks set once, nothing runs while the icons are off.
@@ -14,11 +14,11 @@ local KINDS = {
   container = { key = "rareMapContainers", atlas = "VignetteLoot", label = N"Treasure" },
   event = { key = "rareMapEvents", atlas = "VignetteEvent", label = N"Event" },
 }
--- spots: RareScanner's 10 px frame at its zoomed-out scale 1.4, with a blob larger than the frame
+-- spots: a 10 px frame at the zoomed-out scale 1.4, with a blob larger than the frame
 -- Plain colour with a round mask from the client, so no texture file is needed (a new file needs a client restart).
 local SIZE, LIVE_SIZE, SPOT_SIZE = 16, 22, 22
 local SPOT_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
--- ten spot colours, the same as RareScanner's, so the spots look alike
+-- ten spot colours, one per selected icon, easy to tell apart
 local COLOURS = { { 1, 0.2, 1 }, { 0.23, 0.943, 1 }, { 0.98, 0.99, 0.19 }, { 0, 0.12, 1 }, { 0.317, 1, 0.1 },
   { 1, 0.35, 0.11 }, { 0.08, 0.55, 1 }, { 0.18, 1, 0.42 }, { 1, 0.04, 0.4 }, { 0.4, 0.007, 1 } }
 local Pins = {}

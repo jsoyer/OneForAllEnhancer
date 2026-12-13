@@ -1,3 +1,4 @@
+-- Quest icons in front: lowers overlapping OneForAll and Enhancer map pins below quest icons.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local map = WorldMapFrame

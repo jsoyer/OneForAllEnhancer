@@ -1,3 +1,4 @@
+-- Transport timer frames: the movable panel rows and the world map countdowns.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local UI, L = FLT and FLT.UI, FLT and FLT.L

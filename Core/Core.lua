@@ -1,3 +1,5 @@
+-- Startup: checks that OneForAll is usable, shares the private table with the sub-addons, merges
+-- Enhancer's defaults into OneForAll's QoL store and registers /ofaenhancer and /ofae.
 local addon, enhancer = ...
 local FLT = OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.DEFAULTS and FLT.UI and FLT.SafeCall) then
@@ -14,7 +16,7 @@ FLT.Enhancer = enhancer -- shared with the OneForAllEnhancer_* sub-addons (see t
 local Q = FLT.QoL
 local defaults = {
   layerSwap = true, layerHost = false, layerAccept = true, layerLeave = true,
-  layerLocked = false, layerPosition = { 0, 0 },
+  layerLocked = false, layerPosition = { 0, 0 }, layerBgAlpha = 100,
   playerTooltipTalents = true,
   gatheringSkillRequirements = false,
   skinningSkillRequirements = false,
@@ -97,7 +99,7 @@ local defaults = {
   lmFlightLockedColor = { 1, 0.45, 0.45 },
   lmFlightUnknownColor = { 0.8, 0.8, 0.8 },
   buffer = false, bufferWheelUp = true, bufferWheelDown = true, bufferSkipCities = true, bufferTarget = true, bufferGroupOnly = true,
-  bufferRebuffTime = 60, bufferRebuffTimes = {}, bufferAutoTemplate = true, bufferTemplate = "solo",
+  bufferRebuffTime = 60, bufferRebuffTimes = {}, bufferAutoTemplate = true, bufferTemplate = "solo", bufferBgAlpha = 100,
   bufferPaladinAutoOpen = false, bufferPaladinPos = { 0, 120 }, bufferPallyPower = true, bufferListPos = { 0, 0 },
   bufferKey = "", bufferReminder = true, bufferIgnoreMana = true, bufferReminderSound = false, bufferReminderPos = { 0, 0 },
   meterEnabled = true, meterHideRealm = true, meterClampToScreen = true, meterBgAlpha = 0, meterBgColor = { 0.094, 0.094, 0.094 },

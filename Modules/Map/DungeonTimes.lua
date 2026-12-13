@@ -1,3 +1,4 @@
+-- Dungeon times: records finished runs per character and account; DungeonTimesView.lua draws them.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q = FLT and FLT.QoL

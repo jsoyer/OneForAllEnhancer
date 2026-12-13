@@ -1,3 +1,4 @@
+-- ShieldBoard frames: the draggable arcs and their segments; ShieldBoard.lua decides what they show.
 local _, enhancer = ...
 local SB = enhancer.ShieldBoard
 if not SB then return end

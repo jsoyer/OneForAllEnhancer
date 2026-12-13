@@ -1,3 +1,4 @@
+-- Own transport measurements: keeps a measured time only while it agrees with the shipped one.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

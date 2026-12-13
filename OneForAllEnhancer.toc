@@ -64,6 +64,7 @@ Data\CastTickSpells.lua
 Modules\Combat\CastTicks.lua
 Modules\Interface\InfoBarRates.lua
 Modules\Interface\Macros.lua
+Modules\Interface\WindowOpacity.lua
 Modules\Map\DungeonTimes.lua
 Modules\Map\DungeonTimesView.lua
 Settings\Builder.lua

@@ -1,3 +1,4 @@
+-- Quest reward prices: shows each reward's vendor price in the quest frame.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

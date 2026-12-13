@@ -1,3 +1,4 @@
+-- Will to Survive editor: the list of emergency steps, with order and on/off per step.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local W = enhancer.WillToSurvive
@@ -196,5 +197,6 @@ function W.ToggleEditor()
   if not Q.Get("willToSurvive") then return end
   if not frame then build() end
   frame:SetShown(not frame:IsShown())
+  if frame:IsShown() then frame:Raise() end
   W.RefreshEditor()
 end

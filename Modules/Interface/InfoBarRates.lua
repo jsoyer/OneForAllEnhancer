@@ -1,3 +1,5 @@
+-- Info Bar rates: XP per hour, time to level and net gold per hour on OneForAll's Info Bar, with one
+-- shared session that survives /reload.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local IB = FLT and FLT.InfoBar

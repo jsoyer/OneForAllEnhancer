@@ -1,3 +1,4 @@
+-- Layer hosting: answers swap requests and invites players to your layer.
 local _, enhancer = ...
 local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end

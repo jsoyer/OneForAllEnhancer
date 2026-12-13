@@ -1,3 +1,4 @@
+-- Class trainer details: base costs, level subtotals and learned talent ranks in the trainer list.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if FLT and not FLT.QoL.Get("trainerSpellEnhancements") then return end

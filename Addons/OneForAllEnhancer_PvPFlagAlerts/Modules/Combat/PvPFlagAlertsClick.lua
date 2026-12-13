@@ -1,3 +1,4 @@
+-- Secure click areas on the PvP alert rows that target the player shown there.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local PvP = enhancer.PvPFlagAlerts

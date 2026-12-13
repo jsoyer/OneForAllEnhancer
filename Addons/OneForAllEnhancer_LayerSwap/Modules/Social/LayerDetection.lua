@@ -1,3 +1,4 @@
+-- Layer detection: reads the current layer and creates the shared enhancer.LayerSwap table.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and FLT.L and C_Map and C_Map.GetBestMapForUnit and C_Map.GetMapInfo

@@ -1,3 +1,4 @@
+-- Gathering and skinning skill: required and current skill on herb, ore and skinnable unit tooltips.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local guide = FLT and FLT.GATHER_GUIDE

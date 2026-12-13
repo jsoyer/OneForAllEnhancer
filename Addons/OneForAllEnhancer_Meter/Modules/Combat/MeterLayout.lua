@@ -4,7 +4,7 @@ local Meter, core = enhancer.Meter, enhancer.MeterCore
 if not (FLT and FLT.QoL and Meter and core and core.NewWindow) then return end
 local Q = FLT.QoL
 
--- How meter windows hang together, like Details' window groups: a window dragged within 12 px of another one snaps to
+-- How meter windows hang together: a window dragged within 12 px of another one snaps to it
 -- it (both edges glow while dragging), windows side by side share their height, stacked ones their width, and the
 -- title strip above a window counts as part of it. Each window's settings: { id, attach, side, x, y, w, h, locked };
 -- attach/side say on which side of which window it hangs, x/y place a window that hangs on none.
@@ -191,7 +191,7 @@ driver:SetScript("OnUpdate", function(_, delta)
   end
 end)
 
--- Keeping windows on screen, like Details: a window can't leave the game window, its title strip included. While a
+-- Keeping windows on screen: a window can't leave the game window, its title strip included. While a
 -- group is dragged, its first window's clamp area grows to cover the whole group, so no window of it slides off.
 -- frame and group are { left, right, top, bottom }; returns SetClampRectInsets' left, right, top, bottom, which is
 -- simply how far each edge of the group lies from the same edge of the frame.
@@ -246,7 +246,7 @@ function core.DragStop()
   local cfg = win.cfg
   if target then
     cfg.attach, cfg.side, cfg.x, cfg.y = target.cfg.id, side, nil, nil
-    -- the dropped window takes the size of the one it joins, like in Details
+    -- the dropped window takes the size of the one it joins
     core.ShareSize(core.ById(), target.cfg.id)
   else
     cfg.x, cfg.y = win.frame:GetLeft(), win.frame:GetTop()

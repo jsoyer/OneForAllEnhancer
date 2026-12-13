@@ -1,3 +1,4 @@
+-- Bagnon slot locks: Alt-click locks or unlocks a slot and a small padlock marks it; the sorter skips it.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

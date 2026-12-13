@@ -1,3 +1,4 @@
+-- Train All: a class trainer button that learns every available skill in a row.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.QoL.On and FLT.L and CreateFrame and UIParent and GameTooltip

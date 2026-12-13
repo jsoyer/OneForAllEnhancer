@@ -1,3 +1,4 @@
+-- Exchanges transport sightings with other users in guild and group, packet encode and decode included.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q = FLT and FLT.QoL

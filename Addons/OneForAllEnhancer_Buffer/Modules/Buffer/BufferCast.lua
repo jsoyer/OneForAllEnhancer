@@ -11,7 +11,7 @@ local GLOBAL_COOLDOWN = 1.6
 local owner = CreateFrame("Frame")
 local button = CreateFrame("Button", BUTTON, UIParent, "SecureActionButtonTemplate")
 button:RegisterForClicks("AnyUp", "AnyDown")
-button:SetAttribute("useOnKeyDown", true) -- the wheel acts on its down half, as in SmartBuff
+button:SetAttribute("useOnKeyDown", true) -- one wheel notch casts once, on its down half
 
 local bound, lastCast, acted, pending = false, -10, nil, nil
 local ATTRIBUTES = { "type", "spell", "unit", "macrotext" }
@@ -103,7 +103,7 @@ owner:SetScript("OnEvent", function(_, event, unit)
   elseif event == "SPELLS_CHANGED" then
     B.Invalidate()
   elseif event == "UNIT_SPELLCAST_FAILED" then
-    -- out of range or line of sight: skip that player for a few seconds, as SmartBuff does
+    -- out of range or line of sight: skip that player for a few seconds
     if unit == "player" and pending and pending.unit ~= "player" and GetTime() - pending.time < 2 then
       B.Block(pending.guid, 5)
       pending = nil

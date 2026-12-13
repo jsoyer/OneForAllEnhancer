@@ -18,7 +18,7 @@ B.TEMPLATES = { { key = "solo", label = N"Solo" },
 B.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 local FAMILY_LABELS = { [2862] = N"Sharpening Stones", [3239] = N"Weightstones", [20745] = N"Mana Oils",
   [20744] = N"Wizard Oils" }
-local LEVEL_ALLOWANCE = 10 -- a rank may be up to 10 levels above the target, as in SmartBuff
+local LEVEL_ALLOWANCE = 10 -- a rank may be up to 10 levels above the target
 
 local function spellName(id)
   if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end

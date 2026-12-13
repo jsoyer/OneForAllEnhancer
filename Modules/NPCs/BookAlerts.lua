@@ -1,3 +1,4 @@
+-- Book alerts: adds a button to OneForAll's nearby-book alert that turns those alerts off.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if FLT and not FLT.QoL.Get("bookAlertDisableButton") then return end

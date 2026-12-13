@@ -1,3 +1,4 @@
+-- Will to Survive feedback: the activation banner and the confirmed-action notices.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local W = enhancer.WillToSurvive

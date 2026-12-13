@@ -1,3 +1,4 @@
+-- Bagnon sorting: sorts the player's bags and bank in Blizzard's order, leaving locked slots alone.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.QoL.On) then return end

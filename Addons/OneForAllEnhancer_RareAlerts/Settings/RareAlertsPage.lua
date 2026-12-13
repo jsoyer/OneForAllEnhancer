@@ -7,7 +7,7 @@ local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
 -- The "Rares (Enh.)" tab.
 function Settings.pages.rares(page)
   page:heading("Rare Alerts")
-  page:option("nearbyRareAlerts", "Nearby rare alerts", "Alerts like RareScanner when a rare creature, treasure chest or event is nearby, and shows them on the world map. Choose below what alerts you and how.")
+  page:option("nearbyRareAlerts", "Nearby rare alerts", "Alerts when a rare creature, treasure chest or event is nearby, and shows them on the world map. Choose below what alerts you and how.")
   page:option("rareAlertNpcs", "Alert for rare creatures", "Alerts when a rare creature is nearby.", 16)
   page:option("rareAlertContainers", "Alert for treasure chests", "Alerts when a treasure chest is nearby. Chests you already opened stay silent.", 16)
   page:option("rareAlertEvents", "Alert for events", "Alerts when an event marker appears nearby.", 16)

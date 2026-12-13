@@ -1,3 +1,4 @@
+-- Run history pane for the dungeon times recorded in DungeonTimes.lua.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local history = enhancer.DungeonTimes

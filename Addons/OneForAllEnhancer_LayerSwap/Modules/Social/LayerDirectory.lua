@@ -3,7 +3,7 @@ local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end
 local L, Q = FLT.L, FLT.QoL
 
--- A letter only for layers you stood on yourself, counted across zones (A, B, … then 27, 28), as LayerSwap users know them.
+-- A letter only for layers you stood on yourself, counted across zones (A, B, … then 27, 28).
 -- Host replies never add a layer; they only count on a layer you know in this zone.
 -- shortcut: letters last for the session; keep them in a saved setting if they should survive a reload.
 local rows, hosts = {}, {}

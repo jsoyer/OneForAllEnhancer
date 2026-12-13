@@ -260,7 +260,7 @@ function B.PlayerRole()
   return "DAMAGER"
 end
 
--- Solo, party or raid, as SmartBuff switches its templates. Battlegrounds and raid instances use the raid template.
+-- Solo, party or raid template by group size. Battlegrounds and raid instances use the raid template.
 function B.AutoTemplate()
   local _, kind = IsInInstance()
   if IsInRaid() or kind == "raid" or kind == "pvp" then return "raid" .. (B.ROLE_SUFFIX[B.PlayerRole()] or "") end

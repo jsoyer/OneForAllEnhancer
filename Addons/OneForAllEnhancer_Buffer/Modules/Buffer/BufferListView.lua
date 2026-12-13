@@ -6,7 +6,7 @@ if not (FLT and B and FLT.UI and FLT.UI.FramedPanel and FLT.UI.CloseButton and F
 local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
 local function N(s) return s end
 
--- The buff window, laid out like SmartBuff's options: a compact list on the left (on/off, icon, name) and, for the
+-- The buff window: a compact list on the left (on/off, icon, name) and, for
 -- selected buff, who gets it on the right. The template picker on top chooses which template is edited.
 -- OneForAll draws checkboxes as switches (about 42 px wide), so icons and labels hang off the switch's right edge
 -- instead of fixed offsets; COLUMN fits switch + class icon + the longest class name
@@ -280,7 +280,7 @@ local function create()
   end)
   local pos = Q.Get("bufferListPos") or { 0, 0 }
   frame:SetPoint("CENTER", UIParent, "CENTER", pos[1], pos[2])
-  UI.FramedPanel(frame)
+  if enhancer.WindowBackground then enhancer.WindowBackground(frame, "bufferBgAlpha") else UI.FramedPanel(frame) end
   local title = FLT.NewFS(frame, nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 14, -14)
   title:SetText(L["Buffs"])
@@ -335,3 +335,8 @@ end
 function B.ToggleList()
   if frame and frame:IsShown() then frame:Hide() else B.ShowList() end
 end
+
+-- /buffer (or /ofabuffer, /ofae buffer) opens or closes the buff list, like the page's Edit button.
+SLASH_ONEFORALL_ENHANCER_BUFFER1 = "/buffer"
+SLASH_ONEFORALL_ENHANCER_BUFFER2 = "/ofabuffer"
+SlashCmdList.ONEFORALL_ENHANCER_BUFFER = function() B.ToggleList() end

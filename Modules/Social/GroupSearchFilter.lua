@@ -1,3 +1,4 @@
+-- Group finder filters: hides solo players of excluded roles and classes from the group browser.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.L and FLT.QoL and FLT.QoL.Get and FLT.QoL.On and CreateFrame and hooksecurefunc

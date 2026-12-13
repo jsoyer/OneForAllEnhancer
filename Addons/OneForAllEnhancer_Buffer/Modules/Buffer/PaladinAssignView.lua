@@ -147,7 +147,7 @@ local function create()
   end)
   local pos = Q.Get("bufferPaladinPos") or { 0, 120 }
   frame:SetPoint("CENTER", UIParent, "CENTER", pos[1], pos[2])
-  UI.FramedPanel(frame)
+  if enhancer.WindowBackground then enhancer.WindowBackground(frame, "bufferBgAlpha") else UI.FramedPanel(frame) end
   local title = FLT.NewFS(frame, nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 14, -14)
   title:SetText(L["Blessing assignment"])

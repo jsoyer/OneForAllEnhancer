@@ -1,3 +1,4 @@
+-- PvP alert frames: warning text, flag countdown and the alert rows.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local PvP = enhancer.PvPFlagAlerts

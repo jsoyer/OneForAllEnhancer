@@ -4,8 +4,8 @@ local Meter, core = enhancer.Meter, enhancer.MeterCore
 if not (FLT and FLT.QoL and FLT.UI and Meter and core and CreateFrame) then return end
 local Q, L = FLT.QoL, FLT.L
 
--- One meter window, drawn like the user's Details skin "Minimalistic": no title bar, the display name and timer just
--- above the window (outside its size, as in Details), 13 px BantoBar rows with 1 px gap, class colours, spec icons
+-- One meter window, minimal by design: no title bar, the display name and timer just
+-- above the window (outside its size), 13 px BantoBar rows with 1 px gap, class colours, spec icons
 -- and "1. Name" / "total (per second)". Its toolbar and hover controls are in MeterToolbar.lua.
 local ASSETS = "Interface\\AddOns\\OneForAllEnhancer\\Assets\\Meter\\"
 local FONT, BAR = ASSETS .. "AccidentalPresidency.ttf", ASSETS .. "BantoBar"
@@ -20,7 +20,7 @@ local function setFont(fs, size)
 end
 core.SetFont = setFont
 
--- The user's size and colour for player rows ("Row") or the title and timer ("Title"); white like Details by default.
+-- The user's size and colour for player rows ("Row") or the title and timer ("Title"); white by default.
 local function style(fs, part, size)
   setFont(fs, Q.Get("meter" .. part .. "FontSize") or size)
   local c = Q.Get("meter" .. part .. "Color")

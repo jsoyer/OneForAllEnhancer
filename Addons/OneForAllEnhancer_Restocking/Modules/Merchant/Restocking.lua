@@ -1,3 +1,4 @@
+-- Merchant restocking: buys food, drink, ammo, reagents and more up to each character's targets.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

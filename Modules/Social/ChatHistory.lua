@@ -1,3 +1,4 @@
+-- Chat history: saves the chat frames' lines and restores them after /reload or login.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

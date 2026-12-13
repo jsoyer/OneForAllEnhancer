@@ -1,3 +1,4 @@
+-- enhancer.PopupDropdown: a gold button that opens a framed list of choices below it.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local UI = FLT and FLT.UI

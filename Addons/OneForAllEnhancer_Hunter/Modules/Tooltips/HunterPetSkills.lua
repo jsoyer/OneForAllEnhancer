@@ -1,3 +1,4 @@
+-- Hunter pet skills: which skills and ranks a beast teaches and whether you know them, on its tooltip.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and UnitClass) then return end

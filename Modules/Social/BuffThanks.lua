@@ -1,3 +1,4 @@
+-- Buff thanks: sends OneForAll's thank-you messages in the chosen channel; SAY and YELL wait for a click.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL.ThankAction and SendChatMessage and setfenv) then return end

@@ -1,3 +1,4 @@
+-- PvP flag alerts: watches your PvP flag and nearby flagged players and decides when to warn.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q = FLT and FLT.QoL

@@ -3,7 +3,7 @@
 ## Title-deDE: OneForAll Enhancer - Damage Meter
 ## Title-ruRU: OneForAll Enhancer - Измеритель
 ## Author: Merdos
-## Notes: A small damage and healing meter in the style of Details.
+## Notes: A small damage and healing meter.
 ## Group: OneForAllEnhancer
 ## Dependencies: OneForAllEnhancer
 ## DefaultState: enabled

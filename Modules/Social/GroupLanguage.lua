@@ -1,3 +1,4 @@
+-- Group language: shares your client language with the group and shows members' languages in tooltips.
 local _, enhancer = ...
 local FLT, comms = enhancer.OneForAll, enhancer.PeerComms
 if not (FLT and comms) then return end

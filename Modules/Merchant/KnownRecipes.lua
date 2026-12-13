@@ -1,3 +1,4 @@
+-- Known recipes: marks recipes you already know in green at merchants.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q = FLT and FLT.QoL

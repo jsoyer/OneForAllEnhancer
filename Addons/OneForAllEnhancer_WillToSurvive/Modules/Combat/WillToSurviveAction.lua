@@ -1,3 +1,4 @@
+-- Will to Survive action: writes the macro and key binding that run the emergency steps.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local W = enhancer.WillToSurvive

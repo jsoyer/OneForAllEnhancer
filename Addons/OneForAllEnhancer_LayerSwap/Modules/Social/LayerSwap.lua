@@ -1,3 +1,4 @@
+-- Layer swap control: on/off, status text and zone changes; ties detection, search and hosting together.
 local _, enhancer = ...
 local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end
@@ -177,7 +178,7 @@ local function configure()
     for _, event in ipairs(events) do frame:RegisterEvent(event) end
     S.UpdateZone()
   end
-  S.Stop(conflict() and L["Disable the original LayerSwap and reload."] or nil)
+  S.Stop(conflict() and L["Another layer swap addon is running. Disable it and reload."] or nil)
 end
 
 frame:SetScript("OnEvent", function(_, event, a, b, c, d, _, f, zoneID, index, channel, _, _, guid)

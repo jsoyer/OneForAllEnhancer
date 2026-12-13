@@ -1,3 +1,4 @@
+-- World map tweaks: flight master status in pin tooltips, map fade while moving and the fog tint setting.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

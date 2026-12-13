@@ -1,3 +1,4 @@
+-- Settings page of the Bagnon sub-addon.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Settings = enhancer.Settings

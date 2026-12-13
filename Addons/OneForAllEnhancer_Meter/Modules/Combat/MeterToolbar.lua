@@ -5,8 +5,8 @@ if not (FLT and FLT.QoL and FLT.UI and Meter and core and core.NewWindow) then r
 local L, UI = FLT.L, FLT.UI
 local function N(text) return text end
 
--- The controls of a meter window, like Details': four toolbar icons right of the title (window menu, segment, display,
--- reset; Details' own icon sheet), and on hover two resize grips, a lock button and, for grouped windows, "Ungroup".
+-- The controls of a meter window: four toolbar icons right of the title (window menu, segment, display,
+-- reset; icons from Assets/Meter), and on hover two resize grips, a lock button and, for grouped windows, "Ungroup".
 local ICONS = "Interface\\AddOns\\OneForAllEnhancer\\Assets\\Meter\\ToolbarIcons"
 local GRIP = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
 local SIZE = 14

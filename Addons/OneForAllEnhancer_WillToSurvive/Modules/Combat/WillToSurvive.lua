@@ -1,3 +1,4 @@
+-- Will to Survive: the shared table, saved profile and which emergency steps the character can use.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local catalog = enhancer.SurvivalSteps

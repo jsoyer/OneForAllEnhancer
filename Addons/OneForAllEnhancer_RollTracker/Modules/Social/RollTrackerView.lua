@@ -13,7 +13,7 @@ local V = { panes = {}, tabs = {} }
 enhancer.RollTrackerUI = V
 local MIN_W, MIN_H, ROW_H = 240, 220, 16
 local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
-local frame, current, background
+local frame, current
 
 function V.Icon(path) return "|T" .. path .. ":0|t" end
 function V.ClassColor(class)
@@ -228,15 +228,8 @@ local function placeTabs()
   end
 end
 
--- Only the dark background gets see-through, in OneForAll's colours; text, frame line and buttons stay as they are.
-local function applyBackground()
-  if not (background and background.SetColor) then return end
-  background:SetColor(0.045, 0.045, 0.055, 0.96 * (Q.Get("rollBgAlpha") or 100) / 100)
-end
-
 function V.Refresh()
   if not (frame and frame:IsShown()) then return end
-  applyBackground()
   if current and not V.specs[current].shown() then current = 1 end
   placeTabs()
   for index, pane in pairs(V.panes) do pane:SetShown(index == current) end
@@ -277,7 +270,7 @@ local function create()
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); saveSize(self) end)
-  background = UI.FramedPanel(frame)
+  if enhancer.WindowBackground then enhancer.WindowBackground(frame, "rollBgAlpha") else UI.FramedPanel(frame) end
   local title = FLT.NewFS(frame, nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", 12, -11)
   title:SetText(V.Icon(RT.ICON_DICE) .. " " .. L["Roll Tracker"])

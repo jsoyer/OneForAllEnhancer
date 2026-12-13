@@ -1,3 +1,4 @@
+-- Learned spell bar: offers newly learned abilities one at a time for a free action bar slot.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local book, spell = C_SpellBook, C_Spell

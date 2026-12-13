@@ -132,7 +132,7 @@ function Meter.Rows(modeKey, segment)
   return rows, top, duration
 end
 
--- Right-hand text of a row, as Details' "%s (%s)" (total and per second).
+-- Right-hand text of a row: "total (per second)".
 function Meter.RightText(mode, row)
   if mode.kind == "death" then return Meter.Clock(row.deathTime) end
   if mode.kind == "count" then return Meter.Short(row.total) end

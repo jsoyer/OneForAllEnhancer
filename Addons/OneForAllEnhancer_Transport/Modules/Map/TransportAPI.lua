@@ -1,3 +1,5 @@
+-- enhancer.TransportAPI: route and dock lookup, departure and arrival estimates, current ride and callbacks
+-- for other addons.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local data, mapping = enhancer.TransportData, enhancer.TransportDockWatchEndpoints

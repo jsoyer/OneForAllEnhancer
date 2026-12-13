@@ -3,19 +3,19 @@ local FLT = enhancer.OneForAll
 local view = enhancer.RareAlertView
 if not (FLT and view) then return end
 
--- Detection follows RareScanner's defaults: same sources, five-minute lock per entity, silent in instances.
+-- Detection: every source reports, a five-minute lock per entity, silent in instances.
 -- Kinds: "npc" (rare creatures), "container" (treasure chests), "event"; each has its own alert switch.
 local Q, L = FLT.QoL, FLT.L
 local isSecret = FLT.IsSecret
 local rareIDs = enhancer.RareNpcIDs
 local key, lootKey, historyKey = "nearbyRareAlerts", "nearbyRareLootFound", "nearbyRareHistory"
 local LOCK_SECONDS, WORLD_MAP_DELAY = 300, 10
-local IGNORED = { [471] = true } -- never alerts, as in RareScanner
+local IGNORED = { [471] = true } -- never alerts
 local alertKeys = { npc = "rareAlertNpcs", container = "rareAlertContainers", event = "rareAlertEvents" }
 local lockPrefix = { npc = "", container = "o", event = "e" }
 local lootSources = { npc = enhancer.RareLoot, container = enhancer.RareContainerLoot }
 local spawns = enhancer.RareSpawns or {}
--- RareScanner's NPC, container and event atlases that exist in Classic
+-- NPC, container and event vignette atlases that exist in Classic
 local vignetteKinds = {
   VignetteKill = "npc", VignetteKillElite = "npc",
   VignetteLoot = "container", VignetteLootElite = "container", ["vignetteloot-locked"] = "container",
@@ -51,7 +51,7 @@ local function isDone(kind, id)
 end
 enhancer.RareIsDone = isDone
 
--- RareScanner's order: its loot list first, then what you looted yourself.
+-- Loot order: the shipped loot list first, then what you looted yourself.
 local function foundKey(kind, id)
   if kind == "container" then return "c" .. id end
   return kind == "npc" and id or nil
@@ -68,14 +68,14 @@ local function lootFor(kind, id)
     end
   end
   for _, item in ipairs(id and foundKey(kind, id) and Q.Get(lootKey)[foundKey(kind, id)] or {}) do
-    if not known[item] then loot[#loot + 1] = { item, 0.1 } end -- RareScanner's default drop chance
+    if not known[item] then loot[#loot + 1] = { item, 0.1 } end -- assumed drop chance for loot only you have seen
   end
   return loot
 end
 
 enhancer.RareLootFor = lootFor
 
--- For the map tooltip, like RareScanner: history[kind .. id] = { seen = time(), done = time() (killed or opened) }.
+-- For the map tooltip: history[kind .. id] = { seen = time(), done = time() (killed or opened) }.
 local function remember(kind, id, field)
   local copy = {} -- the saved table may be the shared default, so changes go into a copy
   for entity, info in pairs(Q.Get(historyKey)) do copy[entity] = info end
@@ -161,7 +161,7 @@ local function checkUnit(unit, fromTarget)
 end
 
 local vignetteAPI = C_VignetteInfo
--- fromMinimap: RareScanner alerts every VIGNETTE_MINIMAP_UPDATED marker, whatever its onMinimap/onWorldMap flags.
+-- fromMinimap: every VIGNETTE_MINIMAP_UPDATED marker alerts, whatever its onMinimap/onWorldMap flags.
 local function checkVignette(guid, fromMinimap)
   if type(guid) ~= "string" or isSecret(guid) then return end
   local info = vignetteAPI.GetVignetteInfo(guid)
@@ -176,7 +176,7 @@ local function checkVignette(guid, fromMinimap)
   if known then
     id = chest
   elseif objectGUID and objectGUID ~= "" then
-    -- RareScanner takes the ID from any GUID type; only an NPC marker needs a creature.
+    -- the ID may come from any GUID type; only an NPC marker needs a creature.
     id = creatureID(objectGUID) or (kind ~= "npc" and entity)
     if not id then return end
   end
@@ -252,7 +252,7 @@ events:SetScript("OnEvent", function(self, event, ...)
     local id = creatureID(target)
     if id and rareIDs[id] then remember("npc", id, "done") end
   elseif chatEvents[event] then
-    -- shortcut: no name lookup when the GUID is missing; RareScanner falls back to its name table.
+    -- shortcut: no name lookup when the GUID is missing; add a name table if alerts show without names.
     local id = creatureID((select(12, ...)))
     if id and rareIDs[id] then alert("npc", id, id, (select(2, ...))) end
   else

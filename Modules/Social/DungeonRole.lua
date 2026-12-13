@@ -1,3 +1,4 @@
+-- Default dungeon role: sets your chosen role when you join a group or list in the group finder.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and FLT.QoL.Get and FLT.QoL.On and CreateFrame and InCombatLockdown

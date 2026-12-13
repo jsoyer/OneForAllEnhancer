@@ -1,4 +1,4 @@
--- Native implementation inspired by ShieldBoard 1.0.20 (Billie Jeanne) and nanShield.
+-- ShieldBoard logic: absorb shields, Weakened Soul and Inner Fire; ShieldBoardView.lua draws the arcs.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local SB = enhancer.ShieldBoard

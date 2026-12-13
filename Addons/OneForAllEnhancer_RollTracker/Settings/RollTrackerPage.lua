@@ -73,7 +73,7 @@ function Settings.pages.rolls(page)
   option(page, "rollGuildRank", N"Show guild rank")
 
   page:heading("Window")
-  sliderRow(page, N"Background opacity", N"0 is fully see-through; 100 is the normal dark background.", "rollBgAlpha", 0, 100, 5)
+  page:opacity("rollBgAlpha")
   option(page, "rollClearOnClose", N"Clear rolls when closing")
   option(page, "rollClearOnAnnounce", N"Clear rolls after announcing")
   option(page, "rollCloseOnAnnounce", N"Close after announcing")

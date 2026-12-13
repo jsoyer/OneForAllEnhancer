@@ -1,3 +1,4 @@
+-- Wishlist overview: the item list grouped by source, inline in the Wishlist tab or in its own window.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

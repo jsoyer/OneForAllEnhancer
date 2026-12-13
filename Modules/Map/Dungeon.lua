@@ -1,3 +1,5 @@
+-- Dungeon boss quest marks: marks bosses that drop or finish a quest in OneForAll's dungeon view and adds
+-- the matching setting to its quest tracker.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL.Get("dungeonQuestLinks")) then return end

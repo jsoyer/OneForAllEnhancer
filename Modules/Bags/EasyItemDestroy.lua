@@ -1,3 +1,4 @@
+-- Easy item destroy: fills in the confirmation text of the destroy-item popup, so one click confirms.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.L and FLT.QoL and FLT.QoL.Get and FLT.QoL.On

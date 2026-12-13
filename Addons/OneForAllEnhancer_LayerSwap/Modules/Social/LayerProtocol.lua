@@ -1,3 +1,4 @@
+-- Layer swap messages: name handling and the addon message format between layer swap users.
 local _, enhancer = ...
 local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end

@@ -4,7 +4,7 @@ local B, D, PA = enhancer.Buffer, enhancer.BufferData, enhancer.PaladinAssign
 if not (FLT and B and D and PA) then return end
 local Q = FLT.QoL
 
--- Speaks PallyPower's addon messages (prefix "PLPWR", PallyPower Forever 1.6) next to SmartBuff's, so paladins
+-- Speaks PallyPower's addon messages (prefix "PLPWR") next to SmartBuff's, so paladins
 -- with PallyPower show up in the popup and can change and be changed. PallyPower's rule: a change for another
 -- paladin counts when that paladin allows free assignment (not locked here) or comes from a leader or assistant.
 local PP = {}
@@ -188,7 +188,7 @@ events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
     return
   end
   local inGroup = IsInGroup()
-  -- joining: ask the PallyPower paladins for their state, as PallyPower itself does
+  -- joining: ask the PallyPower paladins for their state
   if inGroup and not wasInGroup then C_Timer.After(2, function() send("REQ") end) end
   wasInGroup = inGroup
 end)

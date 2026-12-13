@@ -1,3 +1,4 @@
+-- HealBot spell ranks: finds HealBot click bindings below the highest known rank and offers to raise them.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

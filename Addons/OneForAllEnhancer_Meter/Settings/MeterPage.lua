@@ -1,3 +1,4 @@
+-- Settings page of the damage meter sub-addon.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Settings, Meter = enhancer.Settings, enhancer.Meter
@@ -40,7 +41,7 @@ end
 function Settings.pages.meter(page)
   page:heading("DamageMeter")
   local function enabled() return Q.Get("meterEnabled") end
-  page:checkbox("DamageMeter", "A small damage and healing meter in the style of Details.", nil, enabled, function(value)
+  page:checkbox("DamageMeter", "A small damage and healing meter.", nil, enabled, function(value)
     Meter.SetEnabled(value)
     page.refreshLayout()
   end)
@@ -49,11 +50,11 @@ function Settings.pages.meter(page)
   page:heading("Meter windows")
   page:checkbox("Lock all meter windows", "Hover a window for its own lock button, the resize grips and Ungroup.", nil,
     Meter.AllLocked, Meter.SetAllLocked)
-  page:checkbox("Hide realm names", "Shows \"Name\" instead of \"Name-Realm\", like Details.", nil,
+  page:checkbox("Hide realm names", "Shows \"Name\" instead of \"Name-Realm\".", nil,
     function() return Q.Get("meterHideRealm") end, function(value) Q.Set("meterHideRealm", value); Meter.Refresh() end)
-  page:checkbox("Keep meter windows on screen", "Windows and their groups stop at the edge of the game window, like Details.", nil,
+  page:checkbox("Keep meter windows on screen", "Windows and their groups stop at the edge of the game window.", nil,
     function() return Q.Get("meterClampToScreen") end, function(value) Q.Set("meterClampToScreen", value); Meter.ApplyLook() end)
-  local opacity = page:row("Background opacity", "0 is see-through like Details; higher values give a grey background.")
+  local opacity = page:row("Background opacity", "0 is see-through; higher values give a grey background.")
   page:slider(opacity, 0, 100, function() return Q.Get("meterBgAlpha") or 0 end,
     function(value) Q.Set("meterBgAlpha", value); Meter.ApplyLook() end, 5)
   colourSwatch(page, N"Background colour", N"Colour of the window background.", "meterBgColor", { 0.094, 0.094, 0.094 })

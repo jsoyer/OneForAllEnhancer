@@ -1,3 +1,4 @@
+-- The layer swap window opened by /layer.
 local _, enhancer = ...
 local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end
@@ -46,7 +47,7 @@ local function build()
   frame = CreateFrame("Frame", "OFAEnhancerLayerSwap", UIParent)
   frame:Hide()
   frame:SetSize(WIDTH, 242)
-  frame:SetFrameStrata("HIGH")
+  frame:SetFrameStrata("FULLSCREEN_DIALOG")
   frame:SetToplevel(true)
   frame:SetClampedToScreen(true)
   frame:SetMovable(true)
@@ -60,7 +61,7 @@ local function build()
     Q.Set("layerPosition", { x - cx, y - cy })
   end)
   position()
-  UI.FramedPanel(frame)
+  if enhancer.WindowBackground then enhancer.WindowBackground(frame, "layerBgAlpha") else UI.FramedPanel(frame) end
   UI.CloseButton(frame, function() frame:Hide() end):SetPoint("TOPRIGHT", -8, -8)
   local function label(y, font)
     local fs = FLT.NewFS(frame, nil, "OVERLAY", font or "GameFontNormal")
@@ -106,6 +107,7 @@ function S.Toggle()
   if frame:IsShown() then frame:Hide() return end
   if S.Enabled() then S.UpdateZone() S.Scan() end
   frame:Show()
+  frame:Raise()
 end
 
 SLASH_ONEFORALL_ENHANCER_LAYER1 = "/layer"

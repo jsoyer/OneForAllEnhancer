@@ -1,3 +1,4 @@
+-- Settings page of the Layer Swap sub-addon.
 local _, enhancer = ...
 local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end
@@ -10,7 +11,7 @@ function Settings.pages.layers(page)
   page:heading("Layer Swap")
   page:option("layerSwap", "Layer Swap", "Open with /layer or /ofalayer. Searches share your zone and rounded map position.")
   if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("LayerSwap") then
-    page:row("Disable the original LayerSwap and reload.")
+    page:row("Another layer swap addon is running. Disable it and reload.")
   end
   page:option("layerHost", "Host layer swaps", "Invite matching players while solo.")
   page:option("layerAccept", "Accept host invitations automatically")
@@ -24,4 +25,5 @@ function Settings.pages.layers(page)
   open:SetPoint("RIGHT", reset, "LEFT", -6, 0)
   open:SetScript("OnClick", S.Toggle)
   page:macro("LayerSwap", "/layer", "Spell_Arcane_PortalStormWind")
+  page:opacity("layerBgAlpha")
 end

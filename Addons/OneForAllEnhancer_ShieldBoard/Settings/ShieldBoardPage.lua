@@ -105,6 +105,5 @@ function Settings.pages.shieldboard(page)
     page:addRefresher(refresh)
     edit(key .. "Custom", N"Custom sound", nil, nil, nil, L["SharedMedia name, sound file path, or sound kit ID."])
   end
-  page:row("Based on ShieldBoard by Billie Jeanne and nanShield.")
   finish()
 end

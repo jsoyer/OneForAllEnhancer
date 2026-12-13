@@ -1,3 +1,5 @@
+-- Attaches the Enhancer pages (Settings.pages.*) to OneForAll's Quality of Life panel: side-list buttons
+-- with an on/total count, one option search across all pages, and pages built when the panel is made.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Settings = enhancer.Settings
@@ -93,7 +95,7 @@ for _, spec in ipairs(UI.panels) do
         { key = "pvp", label = N"PvP (Enh.)", icon = "Interface\\Icons\\INV_BannerPVP_02",
           description = N"Warns when your PvP flag changes and shows when it will expire." },
         { key = "meter", label = N"DamageMeter (Enh.)", icon = "Interface\\Icons\\Ability_Warrior_BattleShout",
-          description = N"A small damage and healing meter in the style of Details." },
+          description = N"A small damage and healing meter." },
         { key = "survival", label = N"Will to Survive (Enh.)", icon = "Interface\\Icons\\INV_Potion_54",
           description = N"Use a key or action-bar macro for your emergency abilities and consumables." },
         { key = "rares", label = N"Rares (Enh.)", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",

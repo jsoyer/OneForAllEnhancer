@@ -1,3 +1,4 @@
+-- Lift timers: learns a lift's schedule from its motion and counts down at its landings.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local tracks = enhancer.LiftTimings

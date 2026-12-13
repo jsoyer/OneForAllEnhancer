@@ -1,3 +1,4 @@
+-- enhancer.PeerComms: addon messages between Enhancer users in group and guild, by topic.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

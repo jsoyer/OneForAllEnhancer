@@ -1,3 +1,4 @@
+-- The list of known layers and hosts in the layer window.
 local _, enhancer = ...
 local FLT, S = enhancer.OneForAll, enhancer.LayerSwap
 if not (FLT and S) then return end

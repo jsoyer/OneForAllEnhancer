@@ -1,4 +1,4 @@
--- Native implementation inspired by ShieldBoard 1.0.20 (Billie Jeanne) and nanShield.
+-- ShieldBoard options: settings access, alert sounds and the preview.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

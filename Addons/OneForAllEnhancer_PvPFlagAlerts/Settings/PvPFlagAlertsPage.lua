@@ -1,3 +1,4 @@
+-- Settings page of the PvP flag alerts sub-addon.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Settings, PvP = enhancer.Settings, enhancer.PvPFlagAlerts

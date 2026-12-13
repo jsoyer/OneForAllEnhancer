@@ -1,3 +1,4 @@
+-- Minimap tracking: restores the chosen tracking spell after login and resurrection.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

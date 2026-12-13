@@ -1,3 +1,4 @@
+-- Player talents: main tree and points per tree on player tooltips, read by inspecting.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local traits = C_Traits

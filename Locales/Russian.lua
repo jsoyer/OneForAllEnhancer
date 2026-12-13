@@ -1,3 +1,4 @@
+-- Adds Russian to OneForAll's language list and keeps Cyrillic text readable when it is chosen.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.LANGUAGES and FLT.Language and FLT.ClientLocale) then return end

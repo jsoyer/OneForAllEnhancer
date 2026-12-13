@@ -1,3 +1,4 @@
+-- Hunter range bar: melee, dead zone, shooting range or too far, from spell range checks.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not (FLT and FLT.QoL and CreateFrame and UIParent) then return end

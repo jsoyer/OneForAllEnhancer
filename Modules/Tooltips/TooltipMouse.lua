@@ -1,3 +1,4 @@
+-- Tooltip at mouse: keeps unit frame tooltips at their usual position when OneForAll anchors to the mouse.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end

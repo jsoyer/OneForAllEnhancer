@@ -4,7 +4,7 @@ local B = enhancer.Buffer
 if not (FLT and B) then return end
 local L, Q = FLT.L, FLT.QoL
 
--- The reminder in the middle of the screen, as SmartBuff's splash: every 5 seconds while a buff is due it shows
+-- The reminder in the middle of the screen: every 5 seconds while a buff is due it shows
 -- "<target> needs <icon> <buff>" (or how long the buff still lasts when it is renewed early) and fades out after 2.
 local EVERY, VISIBLE, ICON = 5, 2, 20
 local frame, last, moving = nil, -EVERY, false

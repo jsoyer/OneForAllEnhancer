@@ -1,3 +1,4 @@
+-- Mob glow: decides which nameplates glow (quest enemies, lootable corpses); MobGlowView.lua draws it.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q = FLT and FLT.QoL

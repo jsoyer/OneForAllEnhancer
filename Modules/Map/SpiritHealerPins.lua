@@ -1,3 +1,4 @@
+-- Spirit Healer pins on the zone maps listed in Data/SpiritHealerLocations.lua.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q, L, LM = FLT and FLT.QoL, FLT and FLT.L, FLT and FLT.MapLandmarks

@@ -5,6 +5,7 @@ local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
 
 -- Row helpers shared by all Enhancer settings pages. Rows stack downwards from
 -- self.y inside self.rowParent; self.refreshers run whenever the page is shown.
+local function N(s) return s end -- marks a text that is translated where it is shown
 local Builder = {}
 Builder.__index = Builder
 
@@ -61,6 +62,13 @@ function Builder:macro(name, body, icon)
   copy:SetPoint("RIGHT", -10, 0)
   copy:SetScript("OnClick", function() if enhancer.CopyMacro then enhancer.CopyMacro(name, body, icon) end end)
   return holder
+end
+
+-- The background opacity slider of a window made with enhancer.WindowBackground (Modules/Interface/WindowOpacity.lua).
+function Builder:opacity(key)
+  self:slider(self:row(N"Background opacity", N"0 is fully see-through; 100 is the normal dark background."), 0, 100,
+    function() return Q.Get(key) or 100 end,
+    function(value) Q.Set(key, value); if enhancer.ApplyWindowOpacity then enhancer.ApplyWindowOpacity() end end, 5)
 end
 
 function Builder:heading(label)

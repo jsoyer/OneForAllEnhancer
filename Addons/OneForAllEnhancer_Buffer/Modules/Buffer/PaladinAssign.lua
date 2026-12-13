@@ -140,7 +140,7 @@ local function send(text, channel, target)
   if C_ChatInfo and C_ChatInfo.SendAddonMessage then pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel, target) end
 end
 
--- To the group channel and, like SmartBuff, as a whisper to every paladin, because group messages can get lost.
+-- To the group channel and as a whisper to every paladin, because group messages can get lost.
 local function toPaladins(text)
   if not (Q.Get("buffer") and IsInGroup()) then return end
   send(text, IsInRaid() and "RAID" or "PARTY")

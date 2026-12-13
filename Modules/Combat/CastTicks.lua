@@ -1,3 +1,4 @@
+-- Cast ticks: channel tick marks and the spell queue zone on the default player cast bar.
 local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local Q = FLT and FLT.QoL

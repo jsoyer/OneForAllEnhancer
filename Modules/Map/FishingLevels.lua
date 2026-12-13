@@ -5,7 +5,7 @@ local map = WorldMapFrame
 if not (Q and Q.Get and Q.On and L and FLT.NewFS and FLT.Str and C_Map and C_Map.GetMapInfo
     and map and map.GetMapID and map.HookScript and map.IsShown and CreateFrame and hooksecurefunc) then return end
 
--- Classic minimum skill by uiMapID, including the higher local requirements shown by Leatrix Maps.
+-- Classic minimum fishing skill by uiMapID, including the higher local requirements of some zones.
 local skill = {
   [1411] = 1, [1412] = 1, [1413] = 1, [1416] = 130, [1417] = 130,
   [1420] = 1, [1421] = 1, [1422] = 205, [1423] = 330, [1424] = 55,
