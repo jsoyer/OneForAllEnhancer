@@ -15,7 +15,9 @@ function core.LeaveCancelled() leaving = false end
 -- Returns true when the meter was cleared.
 function core.OnLogout()
   if not (leaving and Q.Get("meterResetLogout")) then return false end
-  Q.Set("meterResetPending", true) -- the server may drop the call while the client closes: repeat it at the next login
+  Q.Set("meterResetPending", true) -- the server may drop the call while the client closes
+  -- Details wraps the reset and would destroy segments already queued for saving.
+  if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Details") then return false end
   Meter.Reset()
   return true
 end

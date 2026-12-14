@@ -62,6 +62,7 @@ end
 
 -- Spyglass behind a row's title, like OneForAll's previews; show() puts a sample of the feature on screen.
 function Builder:preview(holder, show, tip)
+  holder.previewShow, holder.previewTip = show, tip
   local button = CreateFrame("Button", nil, holder)
   button:SetSize(18, 18)
   button:SetPoint("LEFT", holder.title, "RIGHT", 6, 0)
@@ -74,7 +75,7 @@ function Builder:preview(holder, show, tip)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(L["Show preview"], 1, 0.82, 0)
-    GameTooltip:AddLine(L[tip], 1, 1, 1, true)
+    GameTooltip:AddLine(L[holder.previewTip], 1, 1, 1, true)
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function() GameTooltip:Hide() end)

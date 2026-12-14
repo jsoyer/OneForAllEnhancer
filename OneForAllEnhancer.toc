@@ -10,7 +10,7 @@
 # OneForAllEnhancerRollTracker belongs to OneForAllEnhancer_RollTracker; it stays here so saved rolls survive the move.
 ## SavedVariables: OneForAllEnhancerDungeonTimes, OneForAllEnhancerRollTracker
 ## DefaultState: enabled
-## Version: 1.2.1
+## Version: 1.2.2
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 

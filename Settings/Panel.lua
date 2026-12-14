@@ -137,10 +137,10 @@ for _, spec in ipairs(UI.panels) do
         local highlight = b:CreateTexture(nil, "HIGHLIGHT")
         highlight:SetAllPoints()
         highlight:SetColorTexture(FLT.SkinC(0.90, 0.66, 0.22, 0.06))
-        b.label = FLT.NewFS(b, nil, "OVERLAY", "GameFontHighlight")
-        b.label:SetPoint("TOPLEFT", 60, -3) -- room for the switch, like the rows on the pages
+        b.title = FLT.NewFS(b, nil, "OVERLAY", "GameFontHighlight")
+        b.title:SetPoint("TOPLEFT", 60, -3) -- room for the switch, like the rows on the pages
         b.path = FLT.NewFS(b, nil, "OVERLAY", "GameFontDisableSmall")
-        b.path:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
+        b.path:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -3)
         b:SetScript("OnClick", function(self) open(self.target, self.row) end)
         b.switch = FLT.SkinBlizz(CreateFrame("CheckButton", nil, b, "UICheckButtonTemplate"))
         b.switch:SetSize(24, 24)
@@ -168,7 +168,15 @@ for _, spec in ipairs(UI.panels) do
               b.check = row.toggle and b.switch or nil
               b.switch:SetShown(row.toggle ~= nil)
               if row.get then b.switch:SetChecked(row.get() and true or false) end
-              b.label:SetText(L[row.label])
+              b.title:SetText(L[row.label])
+              local show, tip = row.holder.previewShow, row.holder.previewTip
+              if b.previewButton then
+                b.previewTip = tip
+                b.previewButton:SetScript("OnClick", show)
+                b.previewButton:SetShown(show ~= nil)
+              elseif show then
+                b.previewButton = target.builder:preview(b, show, tip)
+              end
               b.path:SetText(L[target.label] .. (row.section and " - " .. L[row.section] or ""))
               b:Show()
             end
