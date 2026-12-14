@@ -147,8 +147,9 @@ local function toPaladins(text)
   forEachGroupUnit(function(unit)
     if UnitExists(unit) and not UnitIsUnit(unit, "player") and UnitIsConnected(unit)
       and select(2, UnitClass(unit)) == "PALADIN" then
-      local name, realm = UnitFullName(unit)
-      if name and name ~= UNKNOWNOBJECT then send(text, "WHISPER", (realm and realm ~= "") and (name .. "-" .. realm) or name) end
+      -- WoW Forever: a whisper reaches "First Surname"; UnitFullName's second value is the surname, not a realm
+      local name = enhancer.FullName(unit)
+      if name and name ~= UNKNOWNOBJECT then send(text, "WHISPER", name) end
     end
   end)
 end

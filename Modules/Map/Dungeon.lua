@@ -153,11 +153,21 @@ hooksecurefunc(RT, "Paint", function()
       local shade = active and 0.82 or 0.65
       button.text:SetTextColor(FLT.TextC(active and 1 or shade, shade, active and 0.2 or shade))
       button:ClearAllPoints()
-      local _, _, _, x = row.quest:GetPoint()
-      if x then
-        if row.time:IsShown() then x = -14 - (row.time:GetStringWidth() or 30) end
-        button:SetPoint("RIGHT", row, "RIGHT", x + 2, 0)
-        row.name:SetPoint("RIGHT", x - 18, 0)
+      if row.grid then
+        -- portrait tiles (OneForAll 6.13+): OneForAll's quest corner, no name to make room for
+        button:SetSize(18, 18)
+        button:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", -1, -1)
+      else
+        button:SetSize(17, 22)
+        local _, _, _, x = row.quest:GetPoint()
+        if x then
+          if row.time:IsShown() then x = -14 - (row.time:GetStringWidth() or 30) end
+          -- OneForAll puts its Real token where its own quest mark would be when that is not shown
+          local realX = row.real and row.real:IsShown() and select(4, row.real:GetPoint())
+          if realX and realX >= x - 13 then x = realX - 15 end
+          button:SetPoint("RIGHT", row, "RIGHT", x + 2, 0)
+          row.name:SetPoint("RIGHT", x - 18, 0)
+        end
       end
     end
     if button then button:SetShown(not not link) end
@@ -186,12 +196,19 @@ local function addTrackerSetting()
 end
 
 local settingsHooked
-hooksecurefunc(RT, "Show", function()
+local function hookSettings()
   if RT._openSettings and not settingsHooked then
     settingsHooked = true
     hooksecurefunc(RT, "_openSettings", addTrackerSetting)
   end
-end)
+end
+hooksecurefunc(RT, "Show", hookSettings)
+-- OneForAll 6.9+: Quality of Life > Tools > Dungeon tracker > Settings builds the tracker without RT.Show
+if RT.OpenSettings then
+  hooksecurefunc(RT, "OpenSettings", function()
+    if not settingsHooked then hookSettings(); addTrackerSetting() end
+  end)
+end
 
 local level = CreateFrame("Frame")
 level:RegisterEvent("PLAYER_LEVEL_UP")

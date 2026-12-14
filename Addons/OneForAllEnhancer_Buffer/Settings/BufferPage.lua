@@ -74,6 +74,12 @@ function Settings.pages.buffer(page)
   page:option("bufferReminder", "Reminder in the middle of the screen", "Every 5 seconds shows who needs which buff.")
   page:option("bufferIgnoreMana", "Show buffs even when low on mana", "Shows missing buffs even when you do not have enough mana to cast them.")
   page:option("bufferReminderSound", "Play a sound with the reminder")
+  local soundEvery = page:row("Sound interval", "Seconds between two sounds.")
+  page:slider(soundEvery, 5, 300,
+    function() return Q.Get("bufferSoundEvery") end, function(value) Q.Set("bufferSoundEvery", value) end, 5)
+  local soundMax = page:row("Sound limit", "Plays at most this many times until everyone is buffed. 0 = no limit.")
+  page:slider(soundMax, 0, 10,
+    function() return Q.Get("bufferSoundMax") end, function(value) Q.Set("bufferSoundMax", value) end)
   local moveRow = page:row("Reminder position", "Unlock the reminder and drag it where you want it.")
   local move = UI.GoldButton(moveRow, L["Move"], 90, 22, nil, 11)
   move:SetPoint("RIGHT", -10, 0)

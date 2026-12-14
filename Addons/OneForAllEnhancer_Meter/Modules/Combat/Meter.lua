@@ -120,14 +120,31 @@ function Meter.Rows(modeKey, segment)
   local rows, top = {}, 0
   local data = DM and DM.GetCombatSessionFromType and DM.GetCombatSessionFromType(session(segment), mode.type)
   local sources = data and data.combatSources
-  if type(sources) ~= "table" then return rows, top, duration end
+  if type(sources) ~= "table" then sources = {} end
   for i = 1, #sources do
     local s = sources[i]
     rows[#rows + 1] = { name = s.name, class = s.classFilename, icon = s.specIconID, guid = s.sourceGUID,
       total = s.totalAmount, perSecond = Meter.PerSecond(s.totalAmount, s.amountPerSecond, duration),
       deathRecapID = s.deathRecapID, deathTime = s.deathTimeSeconds, creatureID = s.sourceCreatureID }
   end
-  top = data.maxAmount
+  if modeKey == "interrupts" and core.InterruptGaps then
+    local gaps = core.InterruptGaps(segment)
+    if next(gaps) then
+      for _, row in ipairs(rows) do
+        if secret(row.guid) or secret(row.total) then return rows, data.maxAmount, duration end
+      end
+      for _, row in ipairs(rows) do
+        local gap = gaps[row.guid]
+        if gap then row.total = row.total + gap.total; gaps[row.guid] = nil end
+      end
+      for guid, gap in pairs(gaps) do
+        rows[#rows + 1] = { guid = guid, name = gap.name, class = gap.class, total = gap.total }
+      end
+      table.sort(rows, function(a, b) return a.total > b.total end)
+      return rows, rows[1].total, duration
+    end
+  end
+  top = data and data.maxAmount
   if not secret(top) and top == nil then top = rows[1] and rows[1].total or 0 end
   return rows, top, duration
 end
@@ -155,15 +172,24 @@ end
 function Meter.Spells(modeKey, segment, guid, creatureID)
   local mode = Meter.MODE[modeKey]
   if not (mode and mode.type and DM and DM.GetCombatSessionSourceFromType) then return {}, nil end
+  if secret(guid) then return {}, nil end -- in combat; the API rejects a secret GUID from addon code
   local data = DM.GetCombatSessionSourceFromType(session(segment), mode.type, guid, creatureID)
   local spells, list = data and data.combatSpells, {}
-  if type(spells) ~= "table" then return list, nil end
+  if type(spells) ~= "table" then spells = {} end
   for i = 1, #spells do
     local s = spells[i]
     local name, icon = core.SpellInfo(s.spellID)
     list[#list + 1] = { id = s.spellID, name = name, icon = icon, total = s.totalAmount }
   end
-  return list, data.totalAmount
+  local total = data and data.totalAmount
+  if modeKey == "interrupts" and core.InterruptGaps and not secret(total) then
+    local gap = core.InterruptGaps(segment)[guid]
+    if gap then
+      list[#list + 1] = { name = FLT.L["Interrupts"], total = gap.total }
+      total = (total or 0) + gap.total
+    end
+  end
+  return list, total
 end
 
 -- Clears every segment. The data is the server's, so this also clears Details, which reads the same data.

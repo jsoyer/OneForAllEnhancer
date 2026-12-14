@@ -13,6 +13,39 @@ end
 enhancer.OneForAll = FLT
 FLT.Enhancer = enhancer -- shared with the OneForAllEnhancer_* sub-addons (see their Init.lua)
 
+-- WoW Forever: UnitName gives (first name, surname), there are no realms, and chat or addon senders arrive as
+-- "First Surname". Characters may share a first name, so they also share every per-character saved file.
+function enhancer.FullName(unit)
+  local first, surname = UnitName(unit)
+  if FLT.IsSecret(first, surname) or type(first) ~= "string" or first == "" then return nil end
+  if type(surname) ~= "string" or surname == "" then return first end
+  local sep = Constants and Constants.CharacterNameSeparatorConsts
+  return first .. (sep and sep.CHARACTERNAME_SURNAME_SEPARATOR or " ") .. surname
+end
+
+-- a sender is this unit when it names its full name, or only its first name; a "-Realm" part is ignored
+function enhancer.SameName(sender, unit)
+  if type(sender) ~= "string" or FLT.IsSecret(sender) then return false end
+  sender = sender:match("^(.-)%-[^%-]+$") or sender
+  return sender ~= "" and (sender == enhancer.FullName(unit) or sender == FLT.Str(UnitName(unit)))
+end
+
+-- db[field] of this character, kept by GUID in db[field .. "ByChar"]. The first character that asks takes over the
+-- old shared table, the others start empty. peek = only read: nil while this character has none yet.
+function enhancer.CharData(db, field, peek)
+  local key = FLT.CharKey and FLT.CharKey()
+  if type(db) ~= "table" or not key then return nil end
+  if peek and not (type(db[field .. "ByChar"]) == "table" and type(db[field .. "ByChar"][key]) == "table")
+    and type(db[field]) ~= "table" then return nil end
+  local byChar = type(db[field .. "ByChar"]) == "table" and db[field .. "ByChar"] or {}
+  db[field .. "ByChar"] = byChar
+  if type(byChar[key]) ~= "table" then
+    byChar[key] = type(db[field]) == "table" and db[field] or {}
+    db[field] = nil
+  end
+  return byChar[key]
+end
+
 local Q = FLT.QoL
 local defaults = {
   layerSwap = true, layerHost = false, layerAccept = true, layerLeave = true,
@@ -20,6 +53,9 @@ local defaults = {
   playerTooltipTalents = true,
   gatheringSkillRequirements = false,
   skinningSkillRequirements = false,
+  keepOrTossTooltip = false,
+  keepOrTossQuestItemsOnly = true,
+  keepOrTossActiveOnly = false,
   hunterPetSkills = false,
   shareGroupLanguage = true,
   showGroupLanguage = true,
@@ -27,6 +63,9 @@ local defaults = {
   corpseGlow = false,
   corpseGlowAll = true,
   enemyGlow = false,
+  skinGlow = false,
+  skinGlowKnownOnly = false,
+  corpseGlowDrop = 20,
   enemyGlowQuestOnly = false,
   questObjectGlow = false,
   merchantKnownRecipes = false,
@@ -44,6 +83,7 @@ local defaults = {
   learnedSpellBar = false,
 
   castTicks = false,
+  craftCastTime = false,
   castTicksChannel = true,
   castTicksQueue = true,
   hunterRangeBar = false, hunterRangePos = { 0, -180 },
@@ -57,12 +97,12 @@ local defaults = {
   lootFeedStyling = true,
   trainerSpellEnhancements = true,
   trainerTrainAll = false,
-  bookAlertDisableButton = true,
   dungeonQuestLinks = true,
   dungeonTimes = true,
   defaultDungeonRoleEnabled = false, defaultDungeonRole = "DAMAGER",
   defaultDungeonRoleLogin = true, defaultDungeonRoleJoin = true, defaultDungeonRoleReload = false,
   groupSearchFilter = false,
+  kickTracker = false, kickTrackerPos = { 0, 0 }, kickTrackerBgAlpha = 70, kickTrackerDetailed = false,
   rollTracker = false, rollTrackerAutoOpen = true, rollTrackerPos = { 0, 0 }, rollTrackerSize = { 260, 280 }, rollBgAlpha = 100,
   rollWorld = true, rollPvP = false, rollDungeon = true, rollRaid = true,
   rollIgnoreDouble = false, rollRejectBounds = false, rollPromote69 = false, rollMainOff = false, rollShowNotRolled = true,
@@ -75,6 +115,8 @@ local defaults = {
   rollLootWhitelist = "", rollLootRarity = { [2] = true, [3] = true, [4] = true, [5] = true, [6] = true }, rollLootTypes = {},
   rollLootCSV = "%yy%-%mm%-%dd%;%HH%:%MM%;%name%;%iid%;%icount%", rollLootRolls = true,
   infoBarRates = true,
+  buffMinutes = false,
+  enhancerSetupSeen = false,
   enhancedMinimapCollector = true,
   autoMinimapTracking = false, autoMinimapTrackingSpell = 2383,
   russianContentNames = true,
@@ -102,6 +144,7 @@ local defaults = {
   bufferRebuffTime = 60, bufferRebuffTimes = {}, bufferAutoTemplate = true, bufferTemplate = "solo", bufferBgAlpha = 100,
   bufferPaladinAutoOpen = false, bufferPaladinPos = { 0, 120 }, bufferPallyPower = true, bufferListPos = { 0, 0 },
   bufferKey = "", bufferReminder = true, bufferIgnoreMana = true, bufferReminderSound = false, bufferReminderPos = { 0, 0 },
+  bufferSoundEvery = 5, bufferSoundMax = 0,
   meterEnabled = true, meterHideRealm = true, meterClampToScreen = true, meterBgAlpha = 0, meterBgColor = { 0.094, 0.094, 0.094 },
   meterRowFontSize = 14, meterTitleFontSize = 12, meterRowColor = { 1, 1, 1 }, meterTitleColor = { 1, 1, 1 },
   meterResetLogout = true, meterResetLogin = false, meterResetReload = false, meterResetDungeon = true,
@@ -144,6 +187,7 @@ SlashCmdList.ONEFORALL_ENHANCER = function(message)
   local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
   local handler = subCommand(command:lower())
   if handler then return handler(rest) end
+  if command:lower() == "setup" and enhancer.ShowSetup then return enhancer.ShowSetup() end
   local version = C_AddOns and C_AddOns.GetAddOnMetadata(addon, "Version")
   FLT:OpenPanel("qol")
   if enhancer.settingsAttached then

@@ -18,7 +18,8 @@ local tooltipTypes = Enum and Enum.TooltipDataType
 local tooltipSupported = TooltipDataProcessor and tooltipTypes and tooltipTypes.Unit
 
 local channel, advertised
-local members, senders, learned = {}, {}, {}
+-- members: GUID -> the names its messages may carry; byName: full or first name -> GUID, false if shared
+local members, byName, learned = {}, {}, {}
 local wantRequest, wantStatus, timerPending, nextSend
 
 local function displayEnabled()
@@ -33,27 +34,25 @@ local function refreshRoster()
     learned = {}
   end
 
-  local roster, names, aliases = {}, {}, {}
+  local roster, names = {}, {}
   if current then
     local instance = current == "INSTANCE_CHAT" and LE_PARTY_CATEGORY_INSTANCE or nil
     local raid = IsInRaid(instance)
     local count = raid and GetNumGroupMembers(instance) or GetNumSubgroupMembers(instance)
-    local homeRealm = FLT.Str(GetNormalizedRealmName())
     for i = 1, count do
       local unit = (raid and "raid" or "party") .. i
       local isSelf = UnitIsUnit(unit, "player")
       local guid = not FLT.IsSecret(isSelf) and not isSelf and FLT.Str(UnitGUID(unit))
       if guid then
-        roster[guid] = true
-        local name, realm = UnitFullName(unit)
-        if not FLT.IsSecret(name, realm) and name and name ~= "" then
-          realm = realm and realm ~= "" and realm:gsub("%s+", "") or homeRealm
-          if realm then
-            local fullName = name .. "-" .. realm
-            names[fullName] = names[fullName] == nil and guid or false
+        -- WoW Forever: senders are "First Surname", and first names are not unique
+        local aliases = {}
+        for _, name in ipairs({ enhancer.FullName(unit), FLT.Str(UnitName(unit)) }) do
+          if name ~= "" and not aliases[name] then
+            aliases[name] = true
+            names[name] = names[name] == nil and guid or false
           end
-          aliases[name] = aliases[name] == nil and realm == homeRealm and guid or false
         end
+        roster[guid] = aliases
       end
     end
   end
@@ -67,8 +66,7 @@ local function refreshRoster()
   for guid in pairs(roster) do
     if not members[guid] then changed = true end
   end
-  for name, guid in pairs(aliases) do names[name] = guid end
-  members, senders = roster, names
+  members, byName = roster, names
   return changed
 end
 
@@ -85,27 +83,32 @@ local function queueExchange(request, status)
     if not channel or not next(members) then return end
     nextSend = GetTime() + 2
     if statusQueued and Q.Get(shareKey) and languages[locale] then
-      comms.Send(statusTopic, locale, channel)
+      comms.Send(statusTopic, locale .. " " .. (FLT.Str(UnitGUID("player")) or ""), channel)
       advertised = true
     end
     if requestQueued and displayEnabled() then comms.Send(requestTopic, "?", channel) end
   end)
 end
 
-local function memberGUID(sender, distribution)
+local function senderName(sender, distribution)
   if distribution ~= channel or distribution ~= comms.GroupChannel() then return end
-  return senders[sender]
+  return sender:match("^(.-)%-[^%-]+$") or sender
 end
 
 local function receiveStatus(payload, distribution, sender)
-  local guid = memberGUID(sender, distribution)
+  local name = senderName(sender, distribution)
+  local code, guid = payload:match("^(%S+) ?(%S*)$")
+  if not (name and code) then return end
+  -- statuses name their sender's GUID (first names are not unique); older versions send only the code
+  if guid == "" then guid = byName[name] elseif not (members[guid] and members[guid][name]) then guid = nil end
   if not guid then return end
-  if payload == "-" then learned[guid] = nil
-  elseif languages[payload] then learned[guid] = payload end
+  if code == "-" then learned[guid] = nil
+  elseif languages[code] then learned[guid] = code end
 end
 
 local function answerRequest(payload, distribution, sender)
-  if payload == "?" and Q.Get(shareKey) and memberGUID(sender, distribution) then queueExchange(false, true) end
+  local name = senderName(sender, distribution)
+  if payload == "?" and Q.Get(shareKey) and name and byName[name] ~= nil then queueExchange(false, true) end
 end
 
 local function updateSettings()
@@ -115,7 +118,7 @@ local function updateSettings()
   comms.Listen(statusTopic, displaying and receiveStatus or nil, true)
   if not displaying then learned = {} end
   if not sharing and advertised then
-    comms.Send(statusTopic, "-", channel)
+    comms.Send(statusTopic, "- " .. (FLT.Str(UnitGUID("player")) or ""), channel)
     advertised = nil
   end
   queueExchange(displaying, sharing and (changed or not advertised))
@@ -142,6 +145,7 @@ if tooltipSupported then
       _, unit = frame:GetUnit()
       unit = FLT.Str(unit)
     end
+    if issecretvalue and issecretvalue(unit) then return end
     local guid = unit and FLT.Str(UnitGUID(unit))
     local language = guid and members[guid] and learned[guid]
     if language then frame:AddLine(L["Game language: %s"]:format(L[languages[language]])) end

@@ -10,6 +10,9 @@ local origWindowFrame = UI.WindowFrame
 if type(origWindowFrame) == "function" then
   function UI.WindowFrame(deco, frame, ...)
     if frame == _G.OneForAllFrame or frame == UI.mainWindow then return STUB end -- Blizzard's own frame art comes back
+    -- a popup framed by UI.FramedPanel already has its border (the tooltip border, see Art.lua); a second one 3 px
+    -- further out made a double line
+    if type(frame) == "table" and frame._nativeRing then return STUB end
     local bd = CreateFrame("Frame", nil, deco, "BackdropTemplate")
     bd:SetPoint("TOPLEFT", frame, "TOPLEFT", -3, 3); bd:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 3, -3)
     bd:SetBackdrop({ edgeFile = TOOLTIP_BORDER, edgeSize = 16 })
@@ -18,13 +21,28 @@ if type(origWindowFrame) == "function" then
   end
 end
 
+-- 3a. Close buttons: OneForAll's X on its plate button (UI.CloseButton: every popup and the Enhancer's windows)
+-- becomes Blizzard's red close button, with the same click.
+local origCloseButton = UI.CloseButton
+if type(origCloseButton) == "function" then
+  function UI.CloseButton(parent, onClick, ...)
+    local ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelCloseButton")
+    if not (ok and b) then return origCloseButton(parent, onClick, ...) end
+    b:SetSize(26, 26)
+    b:SetScript("OnClick", onClick or function() parent:Hide() end)
+    b.SetActive, b.SetLabel = S.noop, S.noop -- a plate button's methods, in case a caller uses them
+    return b
+  end
+end
+
 -- 3b. Section boxes -----------------------------------------------------------
 -- Blizzard's options window has no boxes around its groups: a title, a divider, the rows on the flat background.
 -- OneForAll frames its groups with UI.FramedPanel, the same call it uses for popups. A section is a panel inside
 -- the main window that cannot be dragged; popups hang on UIParent, are movable or carry _ofaNoBG, and keep theirs.
+local lockOpening -- the note box of OneForAll's combat lock (UI.CombatLock) lies over a page and keeps its box
 local function isSection(f)
   local win = UI.mainWindow
-  if not win or type(f) ~= "table" or f._ofaNoBG or (f.IsMovable and f:IsMovable()) then return false end
+  if lockOpening or not win or type(f) ~= "table" or f._ofaNoBG or (f.IsMovable and f:IsMovable()) then return false end
   -- a panel that lies over other content (the Wishlist overview) is marked by its maker and keeps its background
   if f._nativeSkinKeepFrame then return false end
   -- the three talent tree panels keep their frame (Larry 2026-12-01): the only panels 483 high (TalentPlanner.lua:716)
@@ -111,7 +129,18 @@ if type(origFramedPanel) == "function" then
       f._nativeTreeShell = shell
       return shell._bg
     end
+    if type(f) == "table" then f._nativeRing = true end
     return origFramedPanel(f, ...)
+  end
+end
+local origCombatLock = UI.CombatLock
+if type(origCombatLock) == "function" then
+  function UI.CombatLock(...)
+    lockOpening = true
+    local res = { pcall(origCombatLock, ...) }
+    lockOpening = false
+    if not res[1] then error(res[2], 0) end
+    return S.unpack(res, 2)
   end
 end
 -- OneForAll hangs its one shared menu under a dropdown by the right edges, 2 px below the button

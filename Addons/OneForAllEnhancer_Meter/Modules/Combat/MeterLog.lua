@@ -20,7 +20,7 @@ for _, id in ipairs(CC_SPELLS) do
 end
 
 local data
-local function fresh() return { overheal = {}, cc = {}, start = nil, stop = nil } end
+local function fresh() return { interrupts = {}, casts = {}, overheal = {}, cc = {}, start = nil, stop = nil } end
 function core.ResetLog()
   data = { current = fresh(), overall = fresh(), overallSeconds = 0 }
 end
@@ -52,7 +52,60 @@ function core.LogEvent(subevent, sourceName, sourceFlags, spellID, spellName, am
   end
 end
 
+-- Only attribute a stop when the event supplies a group member and a unique cast.
+local function interrupted(cast, guid)
+  if core.secret(cast) or core.secret(guid) or not cast or not guid or data.current.casts[cast] then return end
+  if not (UnitGUID and UnitName and UnitClass and C_DamageMeter and C_DamageMeter.GetCombatSessionFromType
+    and Enum and Enum.DamageMeterSessionType and Enum.DamageMeterType and Enum.DamageMeterType.Interrupts) then return end
+  local raid = IsInRaid and IsInRaid()
+  for i = 0, raid and 40 or 4 do
+    local unit = i == 0 and "player" or (raid and "raid" or "party") .. i
+    local id = UnitGUID(unit)
+    if not core.secret(id) and id == guid then
+      local name, class = UnitName(unit), select(2, UnitClass(unit))
+      if core.secret(name) or core.secret(class) or not name then return end
+      data.current.casts[cast] = true
+      local entry = data.current.interrupts[id] or { name = name, class = class, total = 0 }
+      entry.total = entry.total + 1
+      data.current.interrupts[id] = entry
+      return
+    end
+  end
+end
+
+-- Overall already includes Blizzard's current fight. Add only the missing part.
+local function missing()
+  local seen = data.current.interrupts
+  if not next(seen) then return {} end
+  local session = C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Current, Enum.DamageMeterType.Interrupts)
+  local native, gaps = {}, {}
+  for _, row in ipairs(session and session.combatSources or {}) do
+    if core.secret(row.sourceGUID) or core.secret(row.totalAmount) then return {} end
+    if row.sourceGUID then native[row.sourceGUID] = row.totalAmount end
+  end
+  for guid, entry in pairs(seen) do
+    local gap = entry.total - (native[guid] or 0)
+    if gap > 0 then gaps[guid] = { name = entry.name, class = entry.class, total = gap } end
+  end
+  return gaps
+end
+local function accumulate(dest, gaps)
+  for guid, entry in pairs(gaps) do
+    local prior = dest[guid]
+    dest[guid] = { name = entry.name, class = entry.class, total = entry.total + (prior and prior.total or 0) }
+  end
+  return dest
+end
+function core.InterruptGaps(segment)
+  local gaps = missing()
+  if data.current.stop then data.current.finalGaps = accumulate({}, gaps) end
+  if segment == "overall" then accumulate(gaps, data.overall.interrupts) end
+  return gaps
+end
+
 function core.FightStart(now)
+  -- The server may already have switched Current to the new fight.
+  accumulate(data.overall.interrupts, data.current.finalGaps or missing())
   data.current = fresh()
   data.current.start = now
 end
@@ -61,6 +114,7 @@ function core.FightEnd(now)
   local current = data.current
   if current.start and not current.stop then
     current.stop = now
+    current.finalGaps = missing()
     data.overallSeconds = data.overallSeconds + (now - current.start)
   end
 end
@@ -93,13 +147,14 @@ function core.LogRows(kind, segment, now)
   return rows, top, duration
 end
 
-if not CombatLogGetCurrentEventInfo then return end
 local events = CreateFrame("Frame")
-events:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+if CombatLogGetCurrentEventInfo then events:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED") end
+events:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:SetScript("OnEvent", function(_, event)
-  if event == "PLAYER_REGEN_DISABLED" then core.FightStart(GetTime())
+events:SetScript("OnEvent", function(_, event, unit, cast, spellID, guid)
+  if event == "UNIT_SPELLCAST_INTERRUPTED" then interrupted(cast, guid)
+  elseif event == "PLAYER_REGEN_DISABLED" then core.FightStart(GetTime())
   elseif event == "PLAYER_REGEN_ENABLED" then core.FightEnd(GetTime())
   else
     local _, subevent, _, _, sourceName, sourceFlags, _, _, _, _, _, spellID, spellName, _, amount, overhealing =

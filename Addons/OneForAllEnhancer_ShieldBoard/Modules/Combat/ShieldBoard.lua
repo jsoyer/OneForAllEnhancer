@@ -320,7 +320,9 @@ local function onEvent(_, event, unit, a, b, c, d)
       local target = sent and sent.guid == plain(a, "string") and sent.id == id and now - sent.at < 3 and sent.target
       if target and target ~= "" and name then
         local realm = plain(read(GetNormalizedRealmName), "string")
-        if target ~= name and (not realm or target:gsub("%s", "") ~= name .. "-" .. realm) then return end
+        -- WoW Forever reports our own target as "First Surname"
+        if target ~= name and (not realm or target:gsub("%s", "") ~= name .. "-" .. realm)
+          and target ~= enhancer.FullName("player") then return end
         state.ws, state.wsAt = now + 15, now
       elseif state.lastIncrease and now - state.lastIncrease < 0.3 then
         state.ws, state.wsAt = now + 15, now

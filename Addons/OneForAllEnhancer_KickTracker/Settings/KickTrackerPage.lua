@@ -1,0 +1,28 @@
+-- Settings page of the KickTracker sub-addon.
+local _, enhancer = ...
+local FLT = enhancer.OneForAll
+local Settings, KT = enhancer.Settings, enhancer.KickTracker
+if not (FLT and Settings and KT) then return end
+local UI, L, Q = FLT.UI, FLT.L, FLT.QoL
+
+function Settings.pages.kicks(page)
+  page:heading("KickTracker")
+  page:checkbox("KickTracker", "An always open window that counts the kicks, dispels and removed debuffs of your group. Hover a name for the details.",
+    nil, function() return Q.Get("kickTracker") end, function(value)
+      Q.Set("kickTracker", value)
+      page.refreshLayout()
+    end)
+  local finish = page:collapsible(function() return Q.Get("kickTracker") end)
+  page:macro("KickTracker", "/kt", "Ability_Kick")
+  page:checkbox("Detailed tooltip", "Hovering a name also shows which mobs or players each spell hit, which casts were interrupted and how often. Interrupted casts are seen only on units you can see (target, focus, nameplates).",
+    nil, function() return Q.Get("kickTrackerDetailed") end, function(value) Q.Set("kickTrackerDetailed", value) end)
+  local window = page:row("KickTracker window", "Counts are cleared at login and in a new dungeon; a /reload keeps them. Type /kt help for all commands.")
+  local reset = UI.GoldButton(window, L["Clear all counts"], 140, 22, nil, 11)
+  reset:SetPoint("RIGHT", -10, 0)
+  reset:SetScript("OnClick", KT.Reset)
+  local toggle = UI.GoldButton(window, L["Show or hide the window"], 160, 22, nil, 11)
+  toggle:SetPoint("RIGHT", reset, "LEFT", -8, 0)
+  toggle:SetScript("OnClick", KT.Toggle)
+  page:opacity("kickTrackerBgAlpha")
+  finish()
+end

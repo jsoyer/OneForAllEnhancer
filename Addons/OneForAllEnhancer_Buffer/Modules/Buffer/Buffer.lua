@@ -36,15 +36,14 @@ B.ItemCount = itemCount
 
 local function playerClass() return select(2, UnitClass("player")) end
 
--- Saved per character, like OneForAll's own buff list: templates[name][key] = { on, selfOnly, mh, oh, classes }
+-- Saved per character, like OneForAll's own buff list: templates[name][key] = { on, selfOnly, mh, oh, classes, roleOnly, roles }.
+-- Kept by GUID: on WoW Forever characters with the same first name share OneForAllCharDB.
 function B.Settings()
-  local db = OneForAllCharDB
-  if type(db) ~= "table" then
+  local settings = enhancer.CharData(OneForAllCharDB, "enhancerBuffer")
+  if not settings then
     B.scratch = B.scratch or { templates = {}, paladin = { blessings = {} } }
     return B.scratch
   end
-  db.enhancerBuffer = db.enhancerBuffer or {}
-  local settings = db.enhancerBuffer
   settings.templates = settings.templates or {}
   settings.paladin = settings.paladin or {}
   settings.paladin.blessings = settings.paladin.blessings or {}
@@ -100,6 +99,9 @@ function B.Options(entry, template)
     for _, class in ipairs(B.CLASSES) do options.classes[class] = not skip:find(class, 1, true) end
     templates[template][key] = options
   end
+  -- added later: saved buffs get the role filter too, off
+  options.roleOnly = options.roleOnly or false
+  options.roles = options.roles or { TANK = true, HEALER = true, DAMAGER = true }
   return options
 end
 

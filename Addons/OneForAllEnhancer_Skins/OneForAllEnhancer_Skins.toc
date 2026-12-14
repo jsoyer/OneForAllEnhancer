@@ -7,7 +7,7 @@
 ## Group: OneForAllEnhancer
 ## Dependencies: OneForAllEnhancer
 ## DefaultState: enabled
-## Version: 1.2.0
+## Version: 1.2.1
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
@@ -24,6 +24,7 @@ Modules\Skins\Native\GearSlots.lua
 Modules\Skins\Native\CharacterBackdrop.lua
 Modules\Skins\Native\ModelControls.lua
 Modules\Skins\Native\Widgets.lua
+Modules\Skins\Native\Accents.lua
 Modules\Skins\Native\MinimapBar.lua
 Modules\Skins\Native\SettingsPage.lua
 Modules\Skins\Native\TalentTreeArt.lua

@@ -105,6 +105,13 @@ function S.windowButtons(f)
       big(gear)
       bug:ClearAllPoints(); bug:SetPoint("TOPRIGHT", f, "TOPRIGHT", -(UI.PANEL_INSET or 18) - 5, -39)
       gear:ClearAllPoints(); gear:SetPoint("RIGHT", community or bug, "LEFT", -1, 0)
+      -- OneForAll 6.13+: its search magnifier (UI.AttachSearch) hangs 6 px left of the gear at 30 x 26; it joins the row
+      for _, c in ipairs({ f:GetChildren() }) do
+        local point, relative = c:GetPoint(1)
+        if c ~= gear and point == "RIGHT" and relative == gear then
+          big(c); c:ClearAllPoints(); c:SetPoint("RIGHT", gear, "LEFT", -1, 0)
+        end
+      end
       f._tabsFill = true
       S.fillTabs(f)
     end

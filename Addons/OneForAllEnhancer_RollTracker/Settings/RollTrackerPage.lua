@@ -52,7 +52,7 @@ function Settings.pages.rolls(page)
   local openRow = page:row("Roll window", "Type /rt help for all commands.")
   local open = UI.GoldButton(openRow, L["Open roll window"], 150, 22, nil, 11)
   open:SetPoint("RIGHT", -10, 0)
-  open:SetScript("OnClick", function() RT.Show(1) end)
+  open:SetScript("OnClick", function() RT.Show() end)
   page:macro("RollTracker", "/rt", "INV_Misc_Dice_01")
   option(page, "rollTrackerAutoOpen", N"Open when someone rolls")
 

@@ -10,6 +10,11 @@ local function N(text) return text end
 local function picker(page, holder, key, options)
   local button = UI.GoldButton(holder, "", 128, 22, nil, 11)
   button:SetPoint("RIGHT", -10, 0)
+  local arrow = button:CreateTexture(nil, "OVERLAY") -- the dropdown arrow, as on the other pickers
+  arrow:SetSize(14, 14)
+  arrow:SetPoint("RIGHT", -8, 0)
+  FLT.SetTex(arrow, UI.ASSET_ROOT .. "chevron")
+  arrow:SetTexCoord(0, 0.5, 0, 1)
   local choices, labels = {}, {}
   for _, option in ipairs(options) do
     labels[option[1]] = L[option[2]]
@@ -30,11 +35,12 @@ function Settings.pages.pvp(page)
   page:heading("PvP Flag Alerts")
   local function enabled() return Q.Get("pvpFlagAlerts") end
   local refreshMove
-  page:checkbox("PvP Flag Alerts", "Warns when your PvP flag changes and shows when it will expire.", nil, enabled, function(value)
+  local main = page:checkbox("PvP Flag Alerts", "Warns when your PvP flag changes and shows when it will expire.", nil, enabled, function(value)
     PvP.SetEnabled(value)
     page.refreshLayout()
     refreshMove()
   end)
+  page:preview(main, PvP.Preview, N"Shows two sample alerts. Only while PvP Flag Alerts is on.")
   local finish = page:collapsible(enabled)
 
   page:heading("PvP warnings")

@@ -57,14 +57,23 @@ function B.ReminderText(cast)
 end
 
 -- Called by B.Refresh with the buff that is due (nil when none).
+-- The sound has its own interval and a limit per streak, so a buff you don't want to cast stops nagging.
+local lastSound, streak = -math.huge, 0
 function B.Remind(cast)
+  -- everyone buffed (not just paused by combat, food, a city...): the next missing buff may sound again
+  if not cast and not (B.Paused and B.Paused()) then streak = 0 end
   if moving or not (cast and Q.Get("bufferReminder")) then return end
   local now = GetTime()
   if now - last < EVERY then return end
   last = now
   if not frame then create() end
   frame:AddMessage(B.ReminderText(cast), 1, 1, 1, 1)
-  if Q.Get("bufferReminderSound") then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
+  local max = Q.Get("bufferSoundMax") or 0
+  if Q.Get("bufferReminderSound") and now - lastSound >= (Q.Get("bufferSoundEvery") or EVERY)
+    and (max == 0 or streak < max) then
+    lastSound, streak = now, streak + 1
+    PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master")
+  end
 end
 
 -- Unlocked, the reminder stays visible with a sample text and can be dragged; locking again fades it as usual.

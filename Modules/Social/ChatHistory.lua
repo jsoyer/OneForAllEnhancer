@@ -151,7 +151,11 @@ local function save()
     end
     if #lines > 0 then windows[name] = lines end
   end)
-  OneForAllEnhancerChatHistory = windows
+  -- kept by GUID: on WoW Forever characters with the same first name share this per-character file
+  local saved = OneForAllEnhancerChatHistory
+  local byChar = type(saved) == "table" and type(saved.byChar) == "table" and saved.byChar or {}
+  byChar[FLT.CharKey and FLT.CharKey() or "?"] = windows
+  OneForAllEnhancerChatHistory = { byChar = byChar }
 end
 
 local function otherHistoryEnabled()
@@ -165,7 +169,8 @@ end
 local function restore()
   if not Q.Get("chatScrollback") then return end
   applyCapacity()
-  local windows = OneForAllEnhancerChatHistory
+  local saved = OneForAllEnhancerChatHistory
+  local windows = type(saved) == "table" and type(saved.byChar) == "table" and saved.byChar[FLT.CharKey and FLT.CharKey() or "?"]
   if type(windows) ~= "table" or otherHistoryEnabled() then return end
   local cap = limit()
   eachChatFrame(function(frame, name)

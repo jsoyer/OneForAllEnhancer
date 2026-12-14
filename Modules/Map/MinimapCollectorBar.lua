@@ -152,15 +152,20 @@ local function layout()
   local width = n == 0 and math.min(220, maxWidth) or cols * SLOT + PAD * 2
   -- A bar sized by its grip: the width picks how many buttons go in a row, and the bar then fits its buttons
   -- exactly. It kept the dragged size, so a bar pulled wide or tall stood far larger than its buttons.
+  -- While the grip is pulled more up or down than sideways, the height picks the rows instead.
   if custom and n > 0 then
-    width = clamp(custom[1], 2 * PAD + minColumns * SLOT, maxWidth)
-    cols = math.min(n, math.max(1, math.floor((width - 2 * PAD) / SLOT)))
+    local fit = math.floor((clamp(custom[1], 2 * PAD + minColumns * SLOT, maxWidth) - 2 * PAD) / SLOT)
+    if sizing and math.abs(sizing[2] - sizing[4]) > math.abs(sizing[1] - sizing[3]) then
+      fit = math.ceil(n / clamp(math.floor((sizing[2] - 2 * PADY) / SLOT + 0.5), 1, fitRows))
+    end
+    cols = math.min(n, clamp(fit, minColumns, fitColumns))
     rows = math.max(1, math.ceil(n / cols))
     width = cols * SLOT + PAD * 2
   end
   columns = cols
   local contentHeight = rows * SLOT + PADY * 2
   local height = math.min(contentHeight, maxHeight)
+  if sizing then sizing.width, sizing.height = width, height end
   bar:SetSize(width, height)
   canvas:SetSize(width, math.max(height, contentHeight))
   maxScroll = math.max(0, contentHeight - height)
@@ -293,21 +298,35 @@ local function placeCollector()
 end
 C.placeCollector = placeCollector
 
+-- OneForAll's "Bar closes after" (mmAutoClose seconds, 0 = never): counts while the mouse is on neither the bar nor
+-- the button, checked once a second while the bar is open
+local idleTicker
+local function watchIdle()
+  if idleTicker then idleTicker:Cancel(); idleTicker = nil end
+  local seconds = tonumber(qol() and qol().Get("mmAutoClose")) or 0
+  if seconds <= 0 or not (C_Timer and C_Timer.NewTicker) then return end
+  local idle = 0
+  idleTicker = C_Timer.NewTicker(1, function()
+    if not bar:IsShown() then idleTicker:Cancel(); idleTicker = nil; return end
+    if bar:IsMouseOver() or collector:IsMouseOver() then idle = 0 else idle = idle + 1 end
+    if idle >= seconds then bar:Hide() end
+  end)
+end
+
 local function toggleBar()
   if bar:IsShown() then bar:Hide(); return end
-  C.scan(); layout(); scrollTo(0); bar:Show()
+  C.scan(); layout(); scrollTo(0); bar:Show(); watchIdle()
 end
 
 local function stopSizing()
   if not sizing then return end
-  if sizing.changed then
-    local d = db()
-    if d then d.mmCollectSize = { bar:GetWidth(), bar:GetHeight() } end
-  end
+  local d = sizing.changed and db()
+  -- The frame may still report its previous size when the mouse is released.
+  if d then d.mmCollectSize = { sizing.width, sizing.height } end
   sizing = nil
   bar:SetScript("OnUpdate", nil)
   if not grip:IsMouseOver() then grip:GetNormalTexture():SetAlpha(0) end
-  layout()
+  if not d then layout() end
 end
 
 local function startSizing(_, button)
@@ -320,7 +339,7 @@ local function startSizing(_, button)
   local dx = (grip.side == "LEFT" and -1 or 1) / scale
   local dy = (grip.edge == "TOP" and 1 or -1) / scale
   if dir == "top" or dir == "bottom" then dx = dx * 2 end
-  sizing = { width, height }
+  sizing = { width, height, width, height } -- dragged size, then the size at the start
   bar:SetScript("OnUpdate", function()
     if not IsMouseButtonDown("LeftButton") then stopSizing(); return end
     local mx, my = GetCursorPosition()
@@ -390,9 +409,10 @@ function C.create()
   grip = CreateFrame("Button", nil, bar)
   grip:SetSize(12, 12)
   grip:SetFrameLevel(bar:GetFrameLevel() + 30)
-  local texture = UI.ASSET_ROOT .. "grip_resize"
+  local native = enhancer.NativeSkin -- Blizzard's chat window grip under the Native UI skin
+  local texture = native and native.GRAB .. "Up" or UI.ASSET_ROOT .. "grip_resize"
   grip:SetNormalTexture(texture)
-  grip:SetHighlightTexture(texture, "ADD")
+  grip:SetHighlightTexture(native and native.GRAB .. "Highlight" or texture, "ADD")
   -- the grip's lines show only under the mouse and while the bar is being sized
   grip:GetNormalTexture():SetAlpha(0)
   grip:SetScript("OnMouseDown", startSizing)

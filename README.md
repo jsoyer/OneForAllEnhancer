@@ -10,7 +10,7 @@ Options are under **Quality of Life → Enhancer** (`/ofae`). Larger features ha
 
 ### New in 1.2.0
 
-- **Optional sub-addons**: 13 feature packs ship as separate folders (Bagnon, Buffer, Hunter, LayerSwap, Meter, PvPFlagAlerts, RareAlerts, Restocking, RollTracker, ShieldBoard, Skins, Transport, WillToSurvive). Disable any of them in the AddOns list to skip its code and hide its settings.
+- **Optional sub-addons**: 14 feature packs ship as separate folders (Bagnon, Buffer, Hunter, KickTracker, LayerSwap, Meter, PvPFlagAlerts, RareAlerts, Restocking, RollTracker, ShieldBoard, Skins, Transport, WillToSurvive). Disable any of them in the AddOns list to skip its code and hide its settings.
 - **Damage Meter** compares current and overall damage, DPS, healing, HPS, absorbs, overheal, interrupts, dispels, crowd control, damage taken and deaths. Windows snap together into groups and can be resized and locked. You choose the fonts, colours and background opacity, and resets can run automatically.
 - **Layer Swap** (`/layer`) shows the layers in your zone and swaps you to another one with the help of other LayerSwap users, even in combat and without hourly limits. You can target a layer, ask your guild or host for others (opt-in).
 - **Roll Tracker** (`/rt`) lists group rolls sorted, with class colours and guild ranks. It can announce rounds, run countdowns, remind missing players and announce winners or ties, and it can also do raid rolls. **Loot Rolls** shows Need/Greed winners with an optional, filterable loot history.
@@ -38,7 +38,7 @@ Options are under **Quality of Life → Enhancer** (`/ofae`). Larger features ha
 - **Rare, treasure and event alerts** include sounds, click-to-target for rares, map pins, spawn areas, loot previews and last-seen details. Ctrl+Alt-click a map icon to hide it.
 - **Transport timers** show observed and shared countdowns for boats, zeppelins and skycutters, plus Deeprun Tram and lift timings. Optional DockWatch integration can supply estimates.
 - **Map tools** add Spirit Healer pins, color-coded flight master status, minimum fishing skill per zone, copyable Wowhead quest links, quest icons in front, and automatic minimap tracking. World-map fading uses OneForAll's adjustable setting when available.
-- **Sparkles** adds the golden glow to lootable corpses, living enemies (optionally quest targets only) and nearby quest objects, independently of herb tracking.
+- **Sparkles** adds the golden glow to lootable corpses, skinnable corpses (optionally only when you know Skinning), living enemies (optionally quest targets only) and nearby quest objects, independently of herb tracking.
 - **Library book alerts** offer a button to turn off future book popups.
 
 ### Bags, vendors and gear
@@ -55,7 +55,7 @@ Options are under **Quality of Life → Enhancer** (`/ofae`). Larger features ha
 
 ### Tooltips, chat and interface
 
-- **Tooltips** show player talents, gathering and skinning requirements, and quest reward vendor prices. You can keep unit-frame tooltips in their usual positions.
+- **Tooltips** show player talents, gathering and skinning requirements, quest reward vendor prices, and for quest items which quests need them and whether you can toss them (with Questie). You can keep unit-frame tooltips in their usual positions.
 - **Chat tools** keep chat history, share your client language with your party or raid, customize buff thank-you messages and optionally hide the docked Combat Log tab.
 - **Minimap collector** groups addon buttons behind a movable toggle, with drag-to-reorder icons, exclusions and a resizable popup.
 - **Info Bar** shows XP per hour, estimated time to level and net gold per hour. Use the timer controls to pause, resume or reset the session.

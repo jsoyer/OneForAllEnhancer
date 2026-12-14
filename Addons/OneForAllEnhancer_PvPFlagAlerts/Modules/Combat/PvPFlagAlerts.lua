@@ -104,9 +104,10 @@ end
 
 local function enemyName(unit)
   if read(UnitIsPlayer, unit) and read(UnitIsEnemy, "player", unit) then
-    local name, realm = read(UnitName, unit)
+    -- WoW Forever: the second value is the surname ("First Surname"), there are no realms
+    local name, surname = read(UnitName, unit)
     if type(name) == "string" and name ~= "" then
-      return type(realm) == "string" and realm ~= "" and (name .. "-" .. realm) or name
+      return type(surname) == "string" and surname ~= "" and (name .. " " .. surname) or name
     end
   end
 end

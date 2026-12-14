@@ -12,6 +12,11 @@ local function dropdown(page, label, key, values)
   local holder = page:row(label)
   local button = UI.GoldButton(holder, "", 148, 22, nil, 11)
   button:SetPoint("RIGHT", -10, 0)
+  local arrow = button:CreateTexture(nil, "OVERLAY") -- the dropdown arrow, as on the other pickers
+  arrow:SetSize(14, 14)
+  arrow:SetPoint("RIGHT", -8, 0)
+  FLT.SetTex(arrow, UI.ASSET_ROOT .. "chevron")
+  arrow:SetTexCoord(0, 0.5, 0, 1)
   local choices, labels = {}, {}
   for _, value in ipairs(values) do
     labels[value[1]] = L[value[2]]

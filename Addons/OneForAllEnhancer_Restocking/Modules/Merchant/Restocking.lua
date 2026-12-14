@@ -36,8 +36,8 @@ function R.Settings(create)
     for key in pairs(moved) do db.restock[key] = nil end
     db.enhancerRestock = moved
   end
-  if not db.enhancerRestock and create then db.enhancerRestock = {items = {}} end
-  local settings = db.enhancerRestock
+  -- kept by GUID: on WoW Forever characters with the same first name share OneForAllCharDB
+  local settings = enhancer.CharData(db, "enhancerRestock", not create)
   if settings and type(settings.items) ~= "table" then settings.items = {} end
   return settings or {items = {}}
 end

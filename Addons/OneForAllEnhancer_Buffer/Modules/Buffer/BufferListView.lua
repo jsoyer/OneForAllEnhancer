@@ -10,7 +10,7 @@ local function N(s) return s end
 -- selected buff, who gets it on the right. The template picker on top chooses which template is edited.
 -- OneForAll draws checkboxes as switches (about 42 px wide), so icons and labels hang off the switch's right edge
 -- instead of fixed offsets; COLUMN fits switch + class icon + the longest class name
-local WIDTH, HEIGHT, LIST_WIDTH, ROW, COLUMN = 590, 420, 250, 24, 140
+local WIDTH, HEIGHT, LIST_WIDTH, ROW, COLUMN = 590, 460, 250, 24, 140
 local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
 local frame, child, rows, detail, selected, template = nil, nil, {}, nil, nil, nil
 local shown, reorderable, dragging, editing = {}, 0, nil, nil
@@ -124,6 +124,13 @@ local function makeDetail()
   end
   add("PET", L[N"Pets"], 10 + (#B.CLASSES % 2) * COLUMN, -90 - math.floor(#B.CLASSES / 2) * 22,
     function(o) return o.classes.PET end, function(o, v) o.classes.PET = v end)
+  -- party role filter below the classes; players without a role count as damage
+  local roleTop = -90 - (math.floor(#B.CLASSES / 2) + 1) * 22
+  add("roleOnly", L[N"By role"], 10, roleTop, function(o) return o.roleOnly end, function(o, v) o.roleOnly = v end)
+  for i, role in ipairs({ { "TANK", N"Tank" }, { "HEALER", N"Heal" }, { "DAMAGER", N"DD" } }) do
+    add(role[1], L[role[2]], 10 + (i - 1) * 95, roleTop - 22,
+      function(o) return o.roles[role[1]] end, function(o, v) o.roles[role[1]] = v end)
+  end
   add("mh", L[N"Main hand"], 10, -66, function(o) return o.mh end, function(o, v) o.mh = v end)
   add("oh", L[N"Off hand"], 10, -88, function(o) return o.oh end, function(o, v) o.oh = v end)
 end
@@ -153,8 +160,10 @@ local function refreshDetail()
     box:SetShown(show)
     if show then
       box:SetChecked(box.read(o) and true or false)
-      -- classes don't matter while "Only me" is on
-      box:SetAlpha((group and key ~= "self" and o.selfOnly) and 0.4 or 1)
+      -- classes and roles don't matter while "Only me" is on, roles not while "By role" is off
+      local isRole = key == "TANK" or key == "HEALER" or key == "DAMAGER"
+      local idle = group and key ~= "self" and (o.selfOnly or (isRole and not o.roleOnly))
+      box:SetAlpha(idle and 0.4 or 1)
     end
   end
 end

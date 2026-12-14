@@ -77,14 +77,105 @@ local function lootable(unit, guid)
   return loot and allowed ~= false
 end
 
+local function skinnable(unit)
+  local data = read(C_TooltipInfo and C_TooltipInfo.GetUnit, unit)
+  if not (UNIT_SKINNABLE_LEATHER and data and data.lines) then return false end
+  for _, line in ipairs(data.lines) do
+    if TooltipUtil and TooltipUtil.SurfaceArgs and not line.leftText then pcall(TooltipUtil.SurfaceArgs, line) end
+    if line.leftText == UNIT_SKINNABLE_LEATHER then return true end
+  end
+  return false
+end
+
+-- Skinning ranks Apprentice to Artisan; the skill-line scan below is the fallback for old clients.
+local function knowsSkinning()
+  local known = IsPlayerSpell or (C_SpellBook and C_SpellBook.IsSpellKnown) or IsSpellKnown
+  for _, id in ipairs({ 8613, 8617, 8618, 10768 }) do
+    if read(known, id) then return true end
+  end
+  -- The spell name is the client's own translation of the Skinning skill line.
+  local name = read(C_Spell and C_Spell.GetSpellName or GetSpellInfo, 8613)
+  if not (name and GetNumSkillLines and GetSkillLineInfo) then return false end
+  for i = 1, read(GetNumSkillLines) or 0 do
+    if read(GetSkillLineInfo, i) == name then return true end
+  end
+  return false
+end
+
+-- Game objects often lack a unit quest tooltip. Cache only the sources of
+-- unfinished objectives in our quest log, never the entire object database.
+local db, objects
+local function indexObjects()
+  local log = C_QuestLog
+  if not (GetLibQuestieDB and log and log.GetQuestObjectives and log.GetInfo and log.GetNumQuestLogEntries) then return end
+  db = db or read(GetLibQuestieDB, 6, "OneForAllEnhancer")
+  if not (db and db.Quest and db.Item and db.Object) then return end
+  local index = {}
+  local function add(id)
+    if not id then return end
+    index[id] = true
+    local name = read(db.Object.Get, id, "name")
+    if name and name ~= "" then index[name] = true end
+  end
+  local function sources(row, entries, item)
+    for _, entry in ipairs(entries or {}) do
+      local id = type(entry) == "table" and entry[1] or entry
+      local name = read(item and db.Item.Get or db.Object.Get, id, "name")
+      if item and not name then name = read(C_Item and C_Item.GetItemNameByID, id) end
+      local target = row.itemID or row.objectID
+      if target == id or (not target and (#entries == 1 or
+          (name and row.text and row.text:find(name, 1, true)))) then
+        if item then
+          for _, source in ipairs(read(db.Item.Get, id, "objectDrops") or {}) do add(source) end
+        else
+          add(id)
+        end
+      end
+    end
+  end
+  for i = 1, read(log.GetNumQuestLogEntries) or 0 do
+    local info = read(log.GetInfo, i)
+    if info and info.questID and not info.isHeader and not info.isComplete then
+      local groups = read(db.Quest.Get, info.questID, "objectives")
+      if groups then
+        for _, row in ipairs(read(log.GetQuestObjectives, info.questID) or {}) do
+          if not row.finished then
+            if row.type == "item" then sources(row, groups[3], true)
+            elseif row.type == "object" then sources(row, groups[2], false) end
+          end
+        end
+      end
+    end
+  end
+  return index
+end
+
+local function questObject(guid)
+  if questTarget(soft, guid or soft) then return true end
+  objects = objects or indexObjects()
+  if not objects then return false end
+  local id = guid and tonumber(guid:match("^GameObject%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+  if id and id > 0 then return objects[id] end
+  local data = read(C_TooltipInfo and C_TooltipInfo.GetUnit, soft)
+  local title = data and data.lines and data.lines[1]
+  local text = title and title.leftText
+  if type(text) == "string" and not (issecretvalue and issecretvalue(text)) then
+    if objects[text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")] then return true end
+  end
+  return objects[read(UnitName, soft)]
+end
+
 local function match(unit)
   local guid = read(UnitGUID, unit)
   if unit == soft and (read(UnitIsGameObject, unit) or (guid and guid:match("^GameObject%-"))) then
-    if Q.Get("questObjectGlow") and questTarget(unit, guid or soft) then return guid or soft end
+    if Q.Get("questObjectGlow") and questObject(guid) then return guid or soft end
   elseif type(guid) == "string" and guid:match("^Creature%-") and not read(UnitPlayerControlled, unit) then
     local dead = read(UnitIsDead, unit)
     if dead then
-      if Q.Get("corpseGlow") and (unit == soft or Q.Get("corpseGlowAll")) and lootable(unit, guid) then return guid end
+      if Q.Get("corpseGlow") and (unit == soft or Q.Get("corpseGlowAll")) and lootable(unit, guid) then return guid, true end
+      if Q.Get("skinGlow") and skinnable(unit) and (not Q.Get("skinGlowKnownOnly") or knowsSkinning()) then
+        return guid, true
+      end
     elseif unit ~= soft and dead == false and Q.Get("enemyGlow") and read(UnitCanAttack, "player", unit)
         and (not Q.Get("enemyGlowQuestOnly") or questTarget(unit, guid)) then
       return guid
@@ -92,7 +183,7 @@ local function match(unit)
   end
 end
 
--- Only own the interaction settings while OneForAll's node glow is off.
+-- Remember only the interaction settings we actually change.
 local cv = C_CVar or {}
 local original, written = {}, {}
 local gate = "SoftTargetNameplateInteract"
@@ -113,10 +204,12 @@ local function restore(only)
   end
 end
 
-local active, interacting, borrowedGate = {}, false, false
+local active, activeDead, interacting, borrowedGate = {}, {}, false, false
+local function drop(dead) return dead and (Q.Get("corpseGlowDrop") or 0) or 0 end
 local function refresh()
-  local nextActive = {}
-  local guid = interacting and match(soft)
+  local nextActive, dead = {}, {}
+  local guid, softDead
+  if interacting then guid, softDead = match(soft) end
   local nodes = Q.Get("nodeGlow")
   if interacting and guid then
     if nodes then
@@ -127,7 +220,7 @@ local function refresh()
       set(gate, "1")
     end
     local plate = read(C_NamePlate.GetNamePlateForUnit, soft)
-    if plate then nextActive[plate] = guid end
+    if plate then nextActive[plate], dead[plate] = guid, softDead end
   elseif borrowedGate and nodes and not InCombatLockdown() then
     -- NodeGlow caches its gate. Re-evaluate the current object before handing the plate back.
     borrowedGate = false
@@ -139,21 +232,24 @@ local function refresh()
   elseif interacting and not nodes then
     set(gate, "0")
   end
-  if Q.Get("enemyGlow") or (Q.Get("corpseGlow") and Q.Get("corpseGlowAll")) then
+  if Q.Get("enemyGlow") or Q.Get("skinGlow") or (Q.Get("corpseGlow") and Q.Get("corpseGlowAll")) then
     for _, plate in ipairs(C_NamePlate.GetNamePlates() or {}) do
       local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
-      if unit and unit ~= soft and not nextActive[plate] then nextActive[plate] = match(unit) end
+      if unit and unit ~= soft and not nextActive[plate] then nextActive[plate], dead[plate] = match(unit) end
     end
   end
   for plate in pairs(active) do if not nextActive[plate] then show(plate, nil) end end
-  for plate, id in pairs(nextActive) do if active[plate] ~= id then show(plate, id) end end
-  active = nextActive
+  for plate, id in pairs(nextActive) do
+    if active[plate] ~= id or activeDead[plate] ~= dead[plate] then show(plate, id, drop(dead[plate])) end
+  end
+  active, activeDead = nextActive, dead
 end
 
 local frame = CreateFrame("Frame")
 local events = { "PLAYER_ENTERING_WORLD", "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "NAME_PLATE_UNIT_REMOVED", "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "UNIT_FLAGS", "UNIT_HEALTH",
-  "UNIT_FACTION", "QUEST_LOG_UPDATE", "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }
+  "UNIT_FACTION", "QUEST_LOG_UPDATE", "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
+  "SKILL_LINES_CHANGED", "SPELLS_CHANGED" }
 local enabled, queued
 local function schedule()
   if queued or not enabled then return end
@@ -164,8 +260,9 @@ local function schedule()
   end)
 end
 local function apply()
+  objects = nil
   local wasEnabled = enabled
-  enabled = Q.Get("corpseGlow") or Q.Get("enemyGlow") or Q.Get("questObjectGlow")
+  enabled = Q.Get("corpseGlow") or Q.Get("enemyGlow") or Q.Get("questObjectGlow") or Q.Get("skinGlow")
   if not enabled and not wasEnabled then return end
   if enabled ~= wasEnabled then
     for _, event in ipairs(events) do
@@ -175,7 +272,17 @@ local function apply()
   local pads = enabled and read(C_GamePad and C_GamePad.GetAllDeviceIDs)
   interacting = (Q.Get("corpseGlow") or Q.Get("questObjectGlow"))
       and not (read(cv.GetCVar or GetCVar, "GamePadEnable") == "1" and pads and #pads > 0)
-  if not Q.Get("nodeGlow") then
+  if Q.Get("nodeGlow") then
+    -- NodeGlow only enables these on first setup. Repair missing prerequisites
+    -- while quest sparkles are on, leaving its range and profession checks alone.
+    if interacting and Q.Get("questObjectGlow") then
+      local mode = read(cv.GetCVar or GetCVar, "SoftTargetInteract")
+      if mode == "0" or mode == "1" then set("SoftTargetInteract", "3") end
+      set("SoftTargetIconGameObject", "1")
+    else
+      restore()
+    end
+  else
     if not interacting then restore() end
     borrowedGate = false
     if interacting then
@@ -193,14 +300,19 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(_, event, unit)
   if event == "PLAYER_LOGIN" then
     frame:UnregisterEvent(event)
-    for _, key in ipairs({ "corpseGlow", "corpseGlowAll", "enemyGlow", "enemyGlowQuestOnly", "questObjectGlow" }) do
+    for _, key in ipairs({ "corpseGlow", "corpseGlowAll", "enemyGlow", "enemyGlowQuestOnly", "questObjectGlow",
+        "skinGlow", "skinGlowKnownOnly" }) do
       Q.On(key, apply)
     end
+    Q.On("corpseGlowDrop", function()
+      for plate, id in pairs(active) do if activeDead[plate] then show(plate, id, drop(true)) end end
+    end)
     -- OnOptionChanged runs before NodeGlow snapshots or restores the player's CVars.
     if FLT.API and FLT.API.OnOptionChanged then
-      FLT.API.OnOptionChanged("nodeGlow", function(on)
+      FLT.API.OnOptionChanged("nodeGlow", function()
         if not enabled then return end
-        if on then restore() end
+        -- Restore our overrides before NodeGlow snapshots or restores its own.
+      restore()
         if not InCombatLockdown() then C_Timer.After(0, apply) end
       end)
     end
@@ -214,6 +326,7 @@ frame:SetScript("OnEvent", function(_, event, unit)
   elseif event == "UNIT_HEALTH" then
     if unit and unit:match("^nameplate") and read(UnitIsDead, unit) then schedule() end
   elseif event == "QUEST_LOG_UPDATE" or event == "GET_ITEM_INFO_RECEIVED" then
+    objects = nil
     if Q.Get("questObjectGlow") or (Q.Get("enemyGlow") and Q.Get("enemyGlowQuestOnly")) then schedule() end
   else schedule() end
 end)

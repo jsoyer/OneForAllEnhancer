@@ -9,7 +9,14 @@ function UI.EnchantWishKey(enchant)
 end
 
 local function wishlist()
+  if FLT.Wishlist then return FLT.Wishlist() end -- OneForAll 6.7+: per character in its account data
   return OneForAllCharDB and OneForAllCharDB.wishlist or {}
+end
+
+-- the played character's own list: FLT.Wishlist() follows the character the gear planner plans for
+local function ownWishlist()
+  local own = FLT.Chars and FLT.Chars.Wishlist and FLT.CharKey and FLT.Chars.Wishlist(FLT.CharKey())
+  return own or wishlist()
 end
 
 local syncEvents = CreateFrame("Frame")
@@ -41,7 +48,7 @@ local function syncAuctionator()
   if not realm or realm == "" then realm = GetRealmName() end
   local baseName = "OFA Wishlist — " .. player .. ((realm and realm ~= "") and ("-" .. realm) or "")
 
-  local wishes, itemIDs = wishlist(), {}
+  local wishes, itemIDs = ownWishlist(), {}
   for id, wished in pairs(wishes) do
     if wished and type(id) == "number" and id > 0 then itemIDs[id] = true end
   end
@@ -68,9 +75,11 @@ local function syncAuctionator()
   syncEvents:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
   table.sort(searches)
 
-  local record = db.enhancerAuctionatorWishlist
+  -- kept by GUID: on WoW Forever characters with the same first name share OneForAllCharDB
+  local record = enhancer.CharData(db, "enhancerAuctionatorWishlist")
+  if not record then return end
   local name, list
-  if type(record) == "table" and type(record.name) == "string" and manager:GetIndexForName(record.name) then
+  if type(record.name) == "string" and manager:GetIndexForName(record.name) then
     local candidate = manager:GetByName(record.name)
     if not (candidate.GetAllItems and candidate.ClearItems and candidate.AppendItems) then return end
     local held = candidate:GetAllItems()
@@ -91,7 +100,7 @@ local function syncAuctionator()
   -- The public import API selects the list and may start an auction search.
   list:ClearItems()
   list:AppendItems(searches)
-  db.enhancerAuctionatorWishlist = { name = name, searches = searches }
+  record.name, record.searches = name, searches
 end
 
 local function scheduleAuctionatorSync()
@@ -139,14 +148,18 @@ function UI.CreateGearPlanner(parent)
   local tabLabels = {[L["Suggested"]] = true, [L["Cheap Upgrades"]] = true,
     [L["BiS List"]] = true, [L["Wishlist"]] = true}
   local createdTabs = {}
-  local goldButton = UI.GoldButton
-  UI.GoldButton = function(owner, label, ...)
-    local button = goldButton(owner, label, ...)
-    if tabLabels[label] then createdTabs[button] = label end
-    return button
+  -- OneForAll makes the planner tabs with UI.TabButton, or UI.GoldButton when that is missing
+  local goldButton, tabButton = UI.GoldButton, UI.TabButton
+  local function watch(make)
+    return make and function(owner, label, ...)
+      local button = make(owner, label, ...)
+      if tabLabels[label] then createdTabs[button] = label end
+      return button
+    end
   end
+  UI.GoldButton, UI.TabButton = watch(goldButton), watch(tabButton)
   local ok, frame = pcall(create, parent)
-  UI.GoldButton = goldButton
+  UI.GoldButton, UI.TabButton = goldButton, tabButton
   if not ok then error(frame, 0) end
   local search = frame.searchBox
   if not search then return frame end

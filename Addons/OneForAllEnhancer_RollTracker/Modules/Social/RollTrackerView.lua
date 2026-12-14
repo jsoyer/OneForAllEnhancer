@@ -2,7 +2,7 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 local RT, LT = enhancer.RollTracker, enhancer.RollTrackerLoot
 local UI = FLT and FLT.UI
-if not (RT and LT and UI and UI.FramedPanel and UI.CloseButton and UI.GoldButton and UI.TabButton and UI.AutoHideScrollBar
+if not (RT and LT and UI and UI.FramedPanel and UI.CloseButton and UI.GoldButton and UI.AutoHideScrollBar
   and FLT.NewFS and FLT.SkinBlizz) then return end
 local L, Q = FLT.L, FLT.QoL
 local function N(s) return s end
@@ -195,8 +195,10 @@ local function buildRolls(pane)
 end
 
 -- Window --------------------------------------------------------------------------------------------------------------------
--- tabs: { label, build(pane), refresh(), shown() }; RollTrackerLootView.lua adds 2 to 4
-V.specs = { { label = N"Rolls", build = buildRolls, refresh = refreshRolls, shown = function() return true end } }
+-- tabs: { key, label, build(pane), refresh(), shown() }; RollTrackerLootView.lua puts Loot Rolls, Loot and CSV in front
+V.specs = { { key = "rolls", label = N"Rolls", build = buildRolls, refresh = refreshRolls, shown = function() return true end } }
+local function firstShown() for index, spec in ipairs(V.specs) do if spec.shown() then return index end end end
+local function indexOf(key) for index, spec in ipairs(V.specs) do if spec.key == key then return index end end end
 
 -- The shown tabs fill the row, like UI.ButtonRow: a smaller text while the row is wider than the window.
 local TAB_GAP, TAB_SIZES = 2, { 12, 11, 10 }
@@ -230,7 +232,7 @@ end
 
 function V.Refresh()
   if not (frame and frame:IsShown()) then return end
-  if current and not V.specs[current].shown() then current = 1 end
+  if not (current and V.specs[current].shown()) then current = firstShown() end
   placeTabs()
   for index, pane in pairs(V.panes) do pane:SetShown(index == current) end
   V.specs[current].refresh()
@@ -284,24 +286,26 @@ local function create()
   grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
   grip:SetScript("OnMouseUp", function() frame:StopMovingOrSizing(); saveSize(frame) end)
   for index, spec in ipairs(V.specs) do
-    local tab = UI.TabButton(frame, L[spec.label], 70, 22)
+    local tab = (UI.TabButton or UI.GoldButton)(frame, L[spec.label], 70, 22) -- the Native UI skin removes UI.TabButton
     tab:SetLabel(L[spec.label])
     tab:SetScript("OnClick", function() selectTab(index) end)
     V.tabs[index] = tab
   end
   local line = frame:CreateTexture(nil, "ARTWORK") -- the line the tabs stand on, as in OneForAll's pages
-  line:SetColorTexture(0.36, 0.28, 0.16, 1)
+  line:SetColorTexture(unpack(enhancer.NativeSkin and enhancer.NativeSkin.LINE or { 0.36, 0.28, 0.16, 1 }))
   line:SetHeight(1)
   line:SetPoint("TOPLEFT", 10, -54)
   line:SetPoint("TOPRIGHT", -10, -54)
   frame:SetScript("OnSizeChanged", function() if frame:IsShown() then placeTabs() end end)
 end
 
-function RT.Show(index)
+-- key: "lootRolls", "loot", "csv" or "rolls"; none (or a hidden tab) keeps the current tab, else the first shown one
+function RT.Show(key)
   if not RT.Enabled() then return end
   if not frame then create() end
   frame:Show()
-  local wanted = index and V.specs[index] and V.specs[index].shown() and index or current or 1
+  local index = key and indexOf(key)
+  local wanted = index and V.specs[index].shown() and index or current or firstShown()
   if wanted ~= current or not V.panes[wanted] then selectTab(wanted) else V.Refresh() end
 end
 function RT.Hide() if frame then frame:Hide() end end
@@ -314,7 +318,7 @@ function RT.ResetWindow()
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     frame:SetSize(260, 280)
   end
-  RT.Show(1)
+  RT.Show()
 end
 RT.Refresh = V.Refresh
 LT.OnChange = V.Refresh

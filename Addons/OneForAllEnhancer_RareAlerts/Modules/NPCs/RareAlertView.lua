@@ -29,9 +29,13 @@ local function build()
   button:SetAttribute("type1", "macro")
   button:SetAttribute("type2", "closeAlert")
   button.closeAlert = function() View.Hide() end
-  button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-  button:SetBackdropColor(0.06, 0.06, 0.08, 0.96)
-  button:SetBackdropBorderColor(0.85, 0.64, 0.24, 1)
+  if enhancer.NativeSkin then
+    enhancer.NativeSkin.alertBackdrop(button) -- the Native UI skin's tooltip box
+  else
+    button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    button:SetBackdropColor(0.06, 0.06, 0.08, 0.96)
+    button:SetBackdropBorderColor(0.85, 0.64, 0.24, 1)
+  end
   titleText = FLT.NewFS(button, nil, "OVERLAY", "GameFontNormal")
   titleText:SetPoint("TOP", 0, -8)
   nameText = FLT.NewFS(button, nil, "OVERLAY", "GameFontHighlight")

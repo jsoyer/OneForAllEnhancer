@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: OneForAll Enhancer - KickTracker
+## Title-deDE: OneForAll Enhancer - KickTracker
+## Title-ruRU: OneForAll Enhancer - KickTracker
+## Author: Merdos
+## Notes: Counts kicks, dispels and removed debuffs of your group.
+## Group: OneForAllEnhancer
+## Dependencies: OneForAllEnhancer
+## DefaultState: enabled
+## Version: 1.2.1
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
+
+Init.lua
+Modules\Combat\KickTracker.lua
+Modules\Combat\KickTrackerView.lua
+Settings\KickTrackerPage.lua

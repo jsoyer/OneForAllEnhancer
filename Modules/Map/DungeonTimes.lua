@@ -81,10 +81,8 @@ events:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then
     character = UnitGUID("player")
     if not character then return end
-    local player, realm = UnitFullName("player")
-    if not player then return end
-    realm = realm and realm ~= "" and realm or GetRealmName()
-    name = player .. "-" .. realm
+    name = enhancer.FullName("player") -- "First Surname" on WoW Forever
+    if not name then return end
     if type(OneForAllEnhancerDungeonTimes) ~= "table" then OneForAllEnhancerDungeonTimes = {} end
     archive = OneForAllEnhancerDungeonTimes
   end

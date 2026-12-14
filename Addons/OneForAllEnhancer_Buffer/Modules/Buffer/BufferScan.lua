@@ -73,8 +73,10 @@ local function enabled(entry, unit)
   end
   local options = B.Options(entry)
   if not options.on then return false end
+  if options.selfOnly then return unit == "player" end
+  -- pets have no role; the Pets box alone decides for them
+  if options.roleOnly and UnitIsPlayer(unit) and not options.roles[B.UnitRole(unit)] then return false end
   if unit == "player" then return true end
-  if options.selfOnly then return false end
   if UnitIsPlayer(unit) then return options.classes[select(2, UnitClass(unit))] and true or false end
   return options.classes.PET and true or false
 end
@@ -252,12 +254,23 @@ end
 
 -- The role Blizzard shows on the group frames, as PlateCanvas reads it; without one you count as damage.
 B.ROLE_SUFFIX = { TANK = "Tank", HEALER = "Heal" }
-function B.PlayerRole()
-  local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player")
+local function assignedRole(unit)
+  local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
   if role and role ~= "NONE" then return role end
-  if GetPartyAssignment and GetPartyAssignment("MAINTANK", "player") then return "TANK" end
+  if GetPartyAssignment and GetPartyAssignment("MAINTANK", unit) then return "TANK" end
+end
+
+function B.PlayerRole()
+  local role = assignedRole("player")
+  if role then return role end
   if GetTalentGroupRole and GetActiveTalentGroup then return GetTalentGroupRole(GetActiveTalentGroup()) or "DAMAGER" end
   return "DAMAGER"
+end
+
+-- A group member's role for the per-buff role filter; without one they count as damage, too.
+function B.UnitRole(unit)
+  if UnitIsUnit(unit, "player") then return B.PlayerRole() end
+  return assignedRole(unit) or "DAMAGER"
 end
 
 -- Solo, party or raid template by group size. Battlegrounds and raid instances use the raid template.

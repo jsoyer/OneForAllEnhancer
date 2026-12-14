@@ -44,17 +44,34 @@ local qol, db = C.qol, C.db
 local layout, startDrag, finishDrag = C.layout, C.startDrag, C.finishDrag
 local function enabled() return qol() and qol().Get("mmCollect") and true or false end
 
+-- OneForAll's Quality of Life list "Kept on the minimap" (OneForAllDB.qol.mmKeep[name])
+local function kept(name)
+  local d = db()
+  return d and type(d.mmKeep) == "table" and d.mmKeep[name] and true or false
+end
+
+-- a "Minimap..." name is the game's own part only when the game made that global; an addon's button with such a
+-- name is collected like any other (the same rule as OneForAll 6.14)
+local function blizzardName(name)
+  if name:sub(1, 7) ~= "Minimap" and name:sub(1, 7) ~= "MiniMap" then return true end
+  return not issecurevariable or issecurevariable(name)
+end
+
 local function isCandidate(f)
   if not f or collected[f] or f == C.collector or f == C.bar then return false end
   if f.IsForbidden and f:IsForbidden() then return false end
   local name = f.GetName and f:GetName()
   if type(name) ~= "string" or name == "" then return false end
+  if kept(name) then return false end
   if name == "LibDBIcon10_OneForAll" then return false end -- our own (Minimap.lua, with Leatrix Plus)
   if name:find("^LibDBIcon10_") then return true end
   -- D4Lib buttons (MapUtils, ImproveAny ... by D4KiR): "MinimapButton_D4Lib_LibDBIcon_<name>"; they start with
   -- "Minimap" and fell through SKIP_PREFIX (user 25.10.)
   if name:find("^MinimapButton_") and name:find("LibDBIcon", 1, true) then return true end
-  for _, p in ipairs(SKIP_PREFIX) do if name:sub(1, #p) == p then return false end end
+  local game = blizzardName(name)
+  for _, p in ipairs(SKIP_PREFIX) do
+    if name:sub(1, #p) == p and (game or (p ~= "Minimap" and p ~= "MiniMap")) then return false end
+  end
   for _, w in ipairs(SKIP_WORD) do if name:find(w) then return false end end
   local clickable = (f.IsObjectType and f:IsObjectType("Button"))
     or (f.HasScript and f:HasScript("OnMouseUp") and f:GetScript("OnMouseUp"))
@@ -178,12 +195,25 @@ local function release(f)
   for _, p in ipairs(s.points) do pcall(f.SetPoint, f, unpack(p)) end
 end
 
+-- nil when a frame has too many children to hand back: map pin addons put thousands of pins on the minimap
+local function childrenOf(parent)
+  local ok, list = pcall(function() return { parent:GetChildren() } end)
+  return ok and list or nil
+end
+
 local function eachCandidate(visit)
   for _, parent in pairs({ Minimap, MinimapBackdrop, MinimapCluster }) do
     if type(parent) == "table" and parent.GetChildren then
-      for _, f in ipairs({ parent:GetChildren() }) do
+      for _, f in ipairs(childrenOf(parent) or {}) do
         if isCandidate(f) then visit(f) end
       end
+    end
+  end
+  -- LibDBIcon's own list also finds its buttons that no longer sit on the minimap
+  local ldb = LibStub and LibStub("LibDBIcon-1.0", true)
+  if ldb and type(ldb.objects) == "table" then
+    for _, f in pairs(ldb.objects) do
+      if type(f) == "table" and isCandidate(f) then visit(f) end
     end
   end
 end
@@ -253,7 +283,7 @@ local function scan()
   if not enabled() or not C.bar then return end
   local excluded, changed = exclusions(), false
   for f in pairs(collected) do
-    if excluded[f:GetName()] then release(f); changed = true end
+    if excluded[f:GetName()] or kept(f:GetName()) then release(f); changed = true end
   end
   eachCandidate(function(f)
     if not excluded[f:GetName()] then collect(f); changed = true end
@@ -306,6 +336,7 @@ function FLT.ResetMinimapCollector()
 end
 
 -- buttons of other addons appear at different times after login: look again a few times
+local function safeScan() FLT.SafeCall("OneForAllEnhancer.Collector", scan) end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("ADDON_LOADED")
@@ -315,8 +346,8 @@ local function onEventSafe(_, event)
   if event == "PLAYER_LOGIN" then
     if C_Timer and C_Timer.After then
       C_Timer.After(1, FLT.MinimapCollectorRefresh)
-      C_Timer.After(5, scan)
-      C_Timer.After(15, scan)
+      C_Timer.After(5, safeScan)
+      C_Timer.After(15, safeScan)
     else
       FLT.MinimapCollectorRefresh()
     end
@@ -324,14 +355,14 @@ local function onEventSafe(_, event)
     if C.bar and C.bar:IsShown() then layout() end
   elseif event == "ADDON_LOADED" and enabled() and C.collector and not pending and C_Timer and C_Timer.After then
     pending = true
-    C_Timer.After(2, function() pending = false; scan() end)
+    C_Timer.After(2, function() pending = false; safeScan() end)
   end
 end
 ev:SetScript("OnEvent", function(...) FLT.SafeCall("OneForAllEnhancer.Collector", onEventSafe, ...) end)
 
 if FLT.QoL and FLT.QoL.On then
   FLT.QoL.On("mmCollect", FLT.MinimapCollectorRefresh); FLT.QoL.On("mmHide", FLT.MinimapCollectorRefresh)
-  FLT.QoL.On("mmExcludedButtons", scan)
+  FLT.QoL.On("mmExcludedButtons", safeScan)
   FLT.QoL.On("mmCollectButtonSize", function()
     C.applyButtonSize()
     if C.bar and C.bar:IsShown() then layout() end
@@ -341,3 +372,5 @@ if FLT.QoL and FLT.QoL.On then
   FLT.QoL.On("mmCollectBackColor", C.applyBackColor)
   FLT.QoL.On("mmCollectBorder", C.applyBarParts); FLT.QoL.On("mmCollectBack", C.applyBarParts)
 end
+-- OneForAll's "Kept on the minimap" list puts a button back into the bar: its own collector is idle, so rescan ours
+if FLT.MinimapCollectorUnkeep then hooksecurefunc(FLT, "MinimapCollectorUnkeep", safeScan) end

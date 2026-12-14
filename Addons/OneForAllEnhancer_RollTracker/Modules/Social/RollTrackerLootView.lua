@@ -69,6 +69,46 @@ end
 
 -- Loot Rolls ----------------------------------------------------------------------------------------------------------------
 local rollsTab = { rows = {} }
+local CHOICE_ORDER = { need = 1, greed = 2, de = 3, pass = 4 }
+local WON = "|TInterface\\Buttons\\UI-CheckBox-Check:14|t"
+-- Who rolled what: Need, Greed, Disenchant, Pass (highest roll first), players without a choice yet last.
+local function rollLines(entry)
+  local LR, players, lines = FLT.LootRolls, {}, {}
+  for _, player in ipairs(entry.p or {}) do players[#players + 1] = player end
+  table.sort(players, function(a, b)
+    local ra, rb = CHOICE_ORDER[a.k] or 5, CHOICE_ORDER[b.k] or 5
+    if ra ~= rb then return ra < rb end
+    return (a.r or -1) > (b.r or -1)
+  end)
+  for _, player in ipairs(players) do
+    local tex = player.k and LR.ChoiceTex(player.k)
+    local color = V.ClassColor(player.c)
+    local left = (tex and "|T" .. tex .. ":14|t " or "") .. (color and color .. player.n .. "|r" or player.n)
+      .. (player.n == entry.winner and " " .. WON or "")
+    local right = player.r and tostring(player.r) or "|cff999999" .. (player.k and LR.ChoiceText(player.k) or "…") .. "|r"
+    lines[#lines + 1] = { left, right }
+  end
+  return lines
+end
+local function rollTooltip(owner, entry)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:AddLine((FLT.LootRolls.ItemName(entry)))
+  for _, line in ipairs(rollLines(entry)) do GameTooltip:AddDoubleLine(line[1], line[2], 1, 1, 1, 1, 1, 1) end
+  GameTooltip:Show()
+end
+-- The winner and roll with the dice / coin of the choice right before the roll: "Anna [dice] 87".
+local function winnerText(LR, entry)
+  local text = LR.WinnerText(entry) -- also fills in the winner's class
+  local player = LR.Winner(entry)
+  local tex = player and player.k and LR.ChoiceTex(player.k)
+  if not tex then return text end
+  local color = V.ClassColor(player.c)
+  return (color and color .. entry.winner .. "|r" or entry.winner) .. " |T" .. tex .. ":14|t" .. (player.r and " " .. player.r or "")
+end
+local function itemIcon(id)
+  return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id))
+    or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
 local function rollRow(index)
   local row = rollsTab.rows[index]
   if row then return row end
@@ -89,17 +129,17 @@ local function rollRow(index)
   highlight:SetAllPoints()
   highlight:SetColorTexture(1, 1, 1, 0.08)
   row:SetScript("OnEnter", function(self)
-    local entry, LR = self.entry, FLT.LootRolls
-    if not entry then return end
-    if entry.link then itemLinkTooltip(self, entry.link) else GameTooltip:SetOwner(self, "ANCHOR_RIGHT") end
-    GameTooltip:AddLine(" ")
-    for _, player in ipairs(entry.p or {}) do
-      local choice = player.k and LR.ChoiceText(player.k) or "…"
-      GameTooltip:AddDoubleLine((V.ClassColor(player.c) or "") .. player.n, choice .. (player.r and " " .. player.r or ""), 1, 1, 1, 1, 1, 1)
-    end
-    GameTooltip:Show()
+    local entry = self.entry
+    if entry then itemLinkTooltip(self, entry.link or "item:" .. entry.id) end
   end)
   row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- over the winner and roll: who rolled what
+  row.who = CreateFrame("Frame", nil, row)
+  row.who:SetPoint("TOPRIGHT")
+  row.who:SetPoint("BOTTOMRIGHT")
+  row.who:EnableMouse(true)
+  row.who:SetScript("OnEnter", function(self) if row.entry then rollTooltip(self, row.entry) end end)
+  row.who:SetScript("OnLeave", function() GameTooltip:Hide() end)
   row:SetScript("OnClick", function(self)
     if self.entry and self.entry.link and IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(self.entry.link) end
   end)
@@ -113,9 +153,10 @@ local function refreshRolls()
     local name, quality = LR.ItemName(entry)
     local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     row.entry = entry
-    row.icon:SetTexture(GetItemIcon and GetItemIcon(entry.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    row.icon:SetTexture(itemIcon(entry.id))
     row.item:SetText((color and color.hex or "") .. name .. (color and "|r" or ""))
-    row.winner:SetText(LR.WinnerText(entry))
+    row.winner:SetText(winnerText(LR, entry))
+    row.who:SetWidth(math.max(1, (row.winner:GetStringWidth() or 0) + 4))
     row:Show()
   end
   for index = #entries + 1, #rollsTab.rows do rollsTab.rows[index]:Hide() end
@@ -161,8 +202,9 @@ local function buildCSV(pane)
   csv.box = box
 end
 
-V.specs[2] = { label = N"Loot", build = buildLoot, refresh = refreshLoot, shown = LT.Enabled }
-V.specs[3] = { label = N"Loot Rolls", build = buildRolls, refresh = refreshRolls,
-  shown = function() return LT.RollsEnabled() and FLT.LootRolls ~= nil end }
-V.specs[4] = { label = N"CSV", build = buildCSV, refresh = refreshCSV,
-  shown = function() return LT.Enabled() and Q.Get("rollCsvTab") and true or false end }
+-- Loot Rolls is the main tab on the left; Rolls (RollTrackerView.lua) stays on the right.
+table.insert(V.specs, 1, { key = "lootRolls", label = N"Loot Rolls", build = buildRolls, refresh = refreshRolls,
+  shown = function() return LT.RollsEnabled() and FLT.LootRolls ~= nil end })
+table.insert(V.specs, 2, { key = "loot", label = N"Loot", build = buildLoot, refresh = refreshLoot, shown = LT.Enabled })
+table.insert(V.specs, 3, { key = "csv", label = N"CSV", build = buildCSV, refresh = refreshCSV,
+  shown = function() return LT.Enabled() and Q.Get("rollCsvTab") and true or false end })

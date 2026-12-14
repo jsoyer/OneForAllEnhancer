@@ -6,20 +6,31 @@ local Q, L = FLT.QoL, FLT.L
 
 -- Roll Tracker, second half: who looted what (with CSV lines), the Need / Greed rolls of every group (OneForAll's own parser,
 -- FLT.LootRolls, fed into an Enhancer container so it also works outside dungeons) and player notes.
--- Saved in OneForAllEnhancerRollTracker = { loot = { entries }, rolls = { rolls = { LootRolls entries } }, notes = { [realm] = { [name] = text } } }.
+-- Saved account-wide in OneForAllEnhancerRollTracker = { chars = { [GUID] = { loot = { entries }, rolls = { rolls = { LootRolls
+-- entries } } } }, notes = { [realm] = { [name] = text } } }: loot and rolls per character, notes shared by all characters of a realm.
 local LT = { undo = {} }
 enhancer.RollTrackerLoot = LT
 
-local store
+local store, char
 local function data()
-  if not store then
+  if not char then
     if type(OneForAllEnhancerRollTracker) ~= "table" then OneForAllEnhancerRollTracker = {} end
     store = OneForAllEnhancerRollTracker
-    store.loot = type(store.loot) == "table" and store.loot or {}
-    store.rolls = type(store.rolls) == "table" and store.rolls or {}
+    store.loot, store.rolls = nil, nil -- the old shared lists: no way to tell which character recorded what
     store.notes = type(store.notes) == "table" and store.notes or {}
+    store.chars = type(store.chars) == "table" and store.chars or {}
+    -- by GUID: on WoW Forever characters share first names. The first to log in takes over the old "realm-name" entry.
+    local old = (GetRealmName() or "") .. "-" .. (GetUnitName("player") or "")
+    local key = FLT.CharKey and FLT.CharKey() or old
+    if type(store.chars[key]) ~= "table" and type(store.chars[old]) == "table" then
+      store.chars[key], store.chars[old] = store.chars[old], nil
+    end
+    char = type(store.chars[key]) == "table" and store.chars[key] or {}
+    char.loot = type(char.loot) == "table" and char.loot or {}
+    char.rolls = type(char.rolls) == "table" and char.rolls or {}
+    store.chars[key] = char
   end
-  return store
+  return char
 end
 local function changed() if LT.OnChange then LT.OnChange() end end
 
@@ -135,7 +146,8 @@ end
 -- Notes ---------------------------------------------------------------------------------------------------------------------
 local function notes()
   local realm = GetRealmName() or ""
-  local all = data().notes
+  data()
+  local all = store.notes
   all[realm] = all[realm] or {}
   return all[realm]
 end
@@ -159,6 +171,7 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and tooltipT
     if frame ~= GameTooltip or not RT.Enabled() or not store then return end
     local _, unit = frame:GetUnit()
     unit = FLT.Str and FLT.Str(unit) or unit
+    if issecretvalue and issecretvalue(unit) then return end
     local note = unit and UnitIsPlayer(unit) and LT.Note(GetUnitName(unit))
     if note then frame:AddLine(note, 1, 0.82, 0, true) end
   end)

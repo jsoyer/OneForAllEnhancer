@@ -43,7 +43,11 @@ end
 function S.Search(guild)
   if not S.Enabled() or S.run then return end
   S.UpdateZone()
-  if not S.zone or IsInGroup() or S.pendingHost or S.outgoing then
+  if S.zone and IsInGroup() then
+    return S.Status(L["Start solo in the open world"] .. "\n" ..
+      L["If you're already solo but the game says you're in a party, try /reload."])
+  end
+  if not S.zone or S.pendingHost or S.outgoing then
     return S.Status(L["Start solo in the open world"])
   end
   if GetTime() - (S.searchedAt or -100) < 10 then return S.Status(L["Wait a moment before searching again."]) end

@@ -166,7 +166,7 @@ function RT.AddRoll(name, roll, low, high)
   if Q.Get("rollPromote69") and roll == 69 then roll = 101 end
   RT.names[name] = (RT.names[name] or 0) + 1
   RT.rolls[#RT.rolls + 1] = { name = name, roll = roll, low = low, high = high, count = RT.names[name] }
-  if Q.Get("rollTrackerAutoOpen") and RT.Show then RT.Show(1) end
+  if Q.Get("rollTrackerAutoOpen") and RT.Show then RT.Show("rolls") end
   changed()
   if Q.Get("rollAutoAnnounce") and (IsInGroup() or IsInRaid()) and #RT.Missing() == 0 then
     RT.AnnounceButton()
@@ -269,7 +269,7 @@ end
 
 function RT.StartRoll(item)
   if item and item:match("^%s*$") then item = nil end
-  if RT.Show then RT.Show(1) end
+  if RT.Show then RT.Show("rolls") end
   RT.Clear()
   local text = Q.Get("rollMainOff") and L["New roll starting now! Type '/roll' for MS, '/roll 99' for OS or '%s'"]
     or L["New roll starting now! Type '/roll' or '%s'"]
@@ -334,7 +334,7 @@ function RT.OnEvent(_, event, text, sender)
   for _, prefix in ipairs(START_PREFIXES) do
     if text:sub(1, #prefix) == prefix then
       if Q.Get("rollClearOnStart") then RT.Clear() end
-      if Q.Get("rollOpenOnStart") and RT.Show then RT.Show(1) end
+      if Q.Get("rollOpenOnStart") and RT.Show then RT.Show("rolls") end
       return
     end
   end
@@ -379,7 +379,7 @@ local commands = {
     if rest == "loot" then if loot() then loot().Undo() end else RT.Undo() end
   end,
   notes = function() if loot() then loot().PrintNotes() end end,
-  export = function() if RT.Show then RT.Show(4) end end,
+  export = function() if RT.Show then RT.Show("csv") end end,
 }
 commands.countdown, commands.count, commands.options, commands.setup = commands.cd, commands.cd, commands.config, commands.config
 function RT.Help()

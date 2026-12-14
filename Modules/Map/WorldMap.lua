@@ -3,8 +3,11 @@ local _, enhancer = ...
 local FLT = enhancer.OneForAll
 if not FLT then return end
 local L, Q, LM = FLT.L, FLT.QoL, FLT.MapLandmarks
+-- OneForAll 6.9+ (QoLExtras.TaxiKnown) only knows a continent once its flight map was opened: it fills our gaps
+local taxiKnown = FLT.QoLExtras and FLT.QoLExtras.TaxiKnown
 local function status(entry)
-  local learned = FLT.FlightMasterStatus(entry.mapID, entry.x, entry.y)
+  local learned = FLT.FlightMasterStatus and FLT.FlightMasterStatus(entry.mapID, entry.x, entry.y)
+  if learned == nil and taxiKnown then learned = taxiKnown(entry.mapID, entry.name) end
   if learned == true then return Q.Get("lmFlightKnownColor"), L["Collected: Yes"] end
   if learned == false then return Q.Get("lmFlightLockedColor"), L["Collected: No"] end
   return Q.Get("lmFlightUnknownColor"), L["Collected: Unknown"]
@@ -16,6 +19,16 @@ local function pinTooltip(pin)
   if entry.kind == "flight" and Q.Get("lmFlightStatus") then
     local color, label = status(entry)
     if not Q.Get("lmFlightTooltipColor") then color = { 1, 1, 1 } end
+    -- OneForAll 6.9+ adds "Learned" / "Not learned yet" in the same OnEnter: take its line instead of adding a second
+    for i = 1, GameTooltip:NumLines() do
+      local line = _G["GameTooltipTextLeft" .. i]
+      local text = line and line:GetText()
+      if text == L["Learned"] or text == L["Not learned yet"] then
+        line:SetText(label); line:SetTextColor(unpack(color))
+        GameTooltip:Show()
+        return
+      end
+    end
     GameTooltip:AddLine(label, unpack(color))
   else
     return

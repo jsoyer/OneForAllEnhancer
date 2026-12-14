@@ -17,6 +17,7 @@ local KIND = {
   divider_ornate = "divider", divider_plain = "divider",
   btn_glow = "none", glow_line = "none", corner_glow = "none", edge_fade = "none", header_banner = "none",
   header_banner_winter = "none", -- OneForAll 6.11.0: the seasonal banner, 1 December to 6 January
+  grip_height = "grey", -- the height grip on the bottom edge of the main window, the craft list and the tracker
 }
 
 local function assetName(path)
@@ -199,7 +200,11 @@ function OFA.SetTex(tex, path, ...)
   end
   local kind = name and KIND[name]
   if not kind then return origSetTex(tex, path, ...) end
-  if kind == "none" then
+  if kind == "grey" then
+    -- OneForAll's own drawing, without its gold
+    origSetTex(tex, path, ...)
+    if tex.SetDesaturated then tex:SetDesaturated(true) end
+  elseif kind == "none" then
     tex:SetTexture(nil)
   elseif kind == "fill" then
     tex:SetColorTexture(1, 1, 1, 1) -- square and flat; OneForAll's own colour tints it

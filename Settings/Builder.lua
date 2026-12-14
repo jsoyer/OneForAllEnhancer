@@ -40,6 +40,12 @@ function Builder:row(label, description, indent, tip)
   local subtitle = FLT.NewFS(holder, nil, "OVERLAY", "GameFontDisableSmall")
   subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
   subtitle:SetText(description and L[description] or "")
+  local settings = enhancer.Settings
+  self.previewed = self.previewed or {}
+  if settings.previews and settings.previews[label] and not self.previewed[label] then -- once per page ("Layer Swap" is two rows)
+    self.previewed[label] = true
+    self:preview(holder, function() settings.ShowPreview(label) end, N"A picture of how it looks in the game.")
+  end
   if tip then
     holder:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_NONE")
@@ -52,6 +58,27 @@ function Builder:row(label, description, indent, tip)
     holder:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end
   return holder
+end
+
+-- Spyglass behind a row's title, like OneForAll's previews; show() puts a sample of the feature on screen.
+function Builder:preview(holder, show, tip)
+  local button = CreateFrame("Button", nil, holder)
+  button:SetSize(18, 18)
+  button:SetPoint("LEFT", holder.title, "RIGHT", 6, 0)
+  local icon = button:CreateTexture(nil, "ARTWORK")
+  icon:SetAllPoints()
+  icon:SetTexture("Interface\\Icons\\INV_Misc_Spyglass_02")
+  icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  button:SetScript("OnClick", show)
+  button:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Show preview"], 1, 0.82, 0)
+    GameTooltip:AddLine(L[tip], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return button
 end
 
 -- "Macro for /cmd" with a Copy Macro button (Modules/Interface/Macros.lua); icon is a name under Interface\Icons.

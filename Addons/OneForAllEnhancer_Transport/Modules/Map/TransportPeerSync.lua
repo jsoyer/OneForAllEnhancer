@@ -79,8 +79,8 @@ local function packet(_, _, tag, payload, distribution, sender)
       or (discovery and distribution == "WHISPER")) then return end
   local now = GetServerTime()
   if type(payload) ~= "string" or #payload > 240 or payload:find("%c") then return end
-  local own = UnitName and UnitName("player")
-  if FLT.IsSecret(own) or (own and sender:match("^[^-]+") == own) then return end
+  -- WoW Forever: senders are "First Surname" (enhancer.SameName also takes the first name alone)
+  if FLT.IsSecret(UnitName and UnitName("player")) or enhancer.SameName(sender, "player") then return end
   if payload:match("^Q;%d+%.%d+%.%d+;") then
     local last = queried["reply:" .. sender]
     if not last or now - last >= 600 then
@@ -152,7 +152,7 @@ local function roster(now)
             local ok, peer = pcall(C_ChatInfo.GetChannelRosterInfo, index, (start + offset - 1) % count + 1)
             if ok and not FLT.IsSecret(peer, own) and type(peer) == "string" and #peer > 0 and #peer <= 60 then
               ready = true
-              if peer:match("^[^-]+") ~= own and (not queried[peer] or now - queried[peer] >= 600) then
+              if not enhancer.SameName(peer, "player") and (not queried[peer] or now - queried[peer] >= 600) then
                 query(peer, now)
                 sampled = sampled + 1
                 if sampled >= 4 then break end

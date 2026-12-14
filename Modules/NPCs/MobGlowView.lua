@@ -75,19 +75,21 @@ local function build(plate)
   glow.dust, glow.stars = {}, {}
   for i = 1, DUST do glow.dust[i] = layer(glow, "nodeglow_glow", "ARTWORK") end
   for i = 1, STARS do glow.stars[i] = { t = layer(glow, "nodeglow_flare", "OVERLAY"), age = 0, life = 0 } end
-  glow:SetPoint("CENTER", plate, "CENTER", 0, OFFSET_Y)
   if glow.SetIgnoreParentAlpha then glow:SetIgnoreParentAlpha(true) end
   return glow
 end
 
 local frames = {}
-function enhancer.SetMobGlow(plate, guid)
+-- drop: pixels to move the sparkle below its usual spot (corpses, set in the options).
+function enhancer.SetMobGlow(plate, guid, drop)
   local glow = frames[plate]
   if not guid then
     if glow then glow:SetScript("OnUpdate", nil); glow:Hide(); glow.guid = nil end
     return
   end
   if not glow then glow = build(plate); frames[plate] = glow end
+  glow:ClearAllPoints()
+  glow:SetPoint("CENTER", plate, "CENTER", 0, OFFSET_Y - (drop or 0))
   if glow.guid == guid then return end
   local ok, level = pcall(plate.GetFrameLevel, plate)
   if ok and type(level) == "number" then glow:SetFrameLevel(max(level - 1, 0)) end

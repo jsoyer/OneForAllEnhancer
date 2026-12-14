@@ -24,8 +24,9 @@ function enhancer.ClientText(key)
   return L[key]
 end
 
--- Buff thanks: Enhancer replaces OneForAll's short hint and explains its chat messages in the tooltip.
-local thankShort = "Empty = /thank. Or another emote (/hello) or your own text (/emote says thank you, %n!)."
-local thankTip = "An emote command like /hello, /bow or /cheer is done at the player. /emote, /e, /me or text without a slash becomes an emote line in the chat; %n is the player's name."
-L[thankShort] = L["Empty = /thank. Emote, custom text, or /say, /yell, /whisper."]
-L[thankTip] = L[thankTip] .. " " .. L["For chat, enter /say, /yell or /whisper followed by your message. %n is the player's name. A confirmation window pops up for /say and /yell. Whispers and emotes do not need confirmation."]
+-- Buff thanks: Enhancer replaces OneForAll's short hint and explains its chat messages in the tooltip
+-- (OneForAll's texts of 6.9+, when it began to send only emotes).
+local thankShort = "Empty = /thank. Or another emote: /hello, /bow, /cheer ..."
+local thankTip = "The emote is done at the player. Your own text (/emote ...) can not be sent: the game lets addons write in the chat only on a key press or click, so /thank is used instead."
+L[thankShort] = L["Empty = /thank. Another emote, or /say, /yell, /whisper followed by a message."]
+L[thankTip] = L[thankTip] .. " " .. L["For chat, enter /say, /yell or /whisper followed by your message. %n is the player's name. A confirmation window pops up before it is sent."]

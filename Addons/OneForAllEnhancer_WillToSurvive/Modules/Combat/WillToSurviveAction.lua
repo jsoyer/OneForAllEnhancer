@@ -52,20 +52,29 @@ local function occupied(key)
   return type(action) == "string" and action ~= "" and action ~= ("CLICK " .. buttonName .. ":LeftButton")
 end
 
+local boundKeys = ""
 local function bind(key)
-  ClearOverrideBindings(owner)
   bindingProblem = nil
-  if type(key) ~= "string" or key == "" then return end
-  if occupied(key) then
-    bindingProblem = L["Key already in use: %s"]:format(key)
-    return
+  local keys = {}
+  if type(key) == "string" and key ~= "" then
+    if occupied(key) then
+      bindingProblem = L["Key already in use: %s"]:format(key)
+    else
+      keys[1] = key
+      if Q.Get("willToSurviveShift") ~= "off" then
+        local shifted = "SHIFT-" .. key
+        if occupied(shifted) then bindingProblem = L["Key already in use: %s"]:format(shifted)
+        else keys[2] = shifted end
+      end
+    end
   end
-  SetOverrideBindingClick(owner, false, key, buttonName, "LeftButton")
-  if Q.Get("willToSurviveShift") ~= "off" then
-    local shifted = "SHIFT-" .. key
-    if occupied(shifted) then bindingProblem = L["Key already in use: %s"]:format(shifted)
-    else SetOverrideBindingClick(owner, false, shifted, buttonName, "LeftButton") end
-  end
+  -- A rebind while a key is held swallows its key-up (the pressed ability never fires), and it fires
+  -- UPDATE_BINDINGS, which would schedule the next rebuild: only touch bindings when they change.
+  local wanted = table.concat(keys, " ")
+  if wanted == boundKeys then return end
+  boundKeys = wanted
+  ClearOverrideBindings(owner)
+  for _, bound in ipairs(keys) do SetOverrideBindingClick(owner, false, bound, buttonName, "LeftButton") end
 end
 
 local function ensureButton()

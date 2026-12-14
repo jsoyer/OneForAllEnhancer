@@ -17,7 +17,9 @@ function enhancer.PopupDropdown(frame, width, options, get, choose, content)
   dismiss:RegisterForClicks("AnyUp")
   dismiss:Hide()
   local menu = CreateFrame("Frame", nil, frame)
-  menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -2)
+  -- under the Native UI skin's dropdown box, which reaches past the button, like its other menus
+  if button._nativeDropdown then menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", -5, -8)
+  else menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -2) end
   local menuWidth = math.max(132, width)
   menu:SetSize(menuWidth, 10 + #options * 24)
   menu:EnableMouse(true)

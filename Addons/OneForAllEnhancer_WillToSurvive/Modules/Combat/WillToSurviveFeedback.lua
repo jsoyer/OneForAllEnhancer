@@ -19,9 +19,13 @@ local function display()
     frame:SetPoint("TOP", UIParent, "TOP", 0, -180)
     frame:SetWidth(330)
     frame:SetFrameStrata("HIGH")
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    frame:SetBackdropColor(.06, .06, .08, .96)
-    frame:SetBackdropBorderColor(.85, .64, .24, 1)
+    if enhancer.NativeSkin then
+      enhancer.NativeSkin.alertBackdrop(frame) -- the Native UI skin's tooltip box
+    else
+      frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      frame:SetBackdropColor(.06, .06, .08, .96)
+      frame:SetBackdropBorderColor(.85, .64, .24, 1)
+    end
     banner = FLT.NewFS(frame, nil, "OVERLAY", "GameFontNormalLarge")
     banner:SetPoint("TOP", 0, -8)
     notices = FLT.NewFS(frame, nil, "OVERLAY", "GameFontHighlightSmall")

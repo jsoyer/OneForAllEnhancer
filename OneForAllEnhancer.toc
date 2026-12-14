@@ -5,12 +5,12 @@
 ## Notes-ruRU: Дополнительные настройки и функции для OneForAll.
 ## Group: OneForAllEnhancer
 ## Dependencies: OneForAll
-## OptionalDeps: Auctionator, HealBot
+## OptionalDeps: Auctionator, HealBot, QuestieDB
 ## SavedVariablesPerCharacter: OneForAllEnhancerChatHistory
 # OneForAllEnhancerRollTracker belongs to OneForAllEnhancer_RollTracker; it stays here so saved rolls survive the move.
 ## SavedVariables: OneForAllEnhancerDungeonTimes, OneForAllEnhancerRollTracker
 ## DefaultState: enabled
-## Version: 1.2.0
+## Version: 1.2.1
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\AddOns\OneForAllEnhancer\Assets\Icon
 
@@ -28,7 +28,6 @@ Locales\Locales.lua
 Data\TrainerCosts.lua
 Modules\NPCs\TrainerSpells.lua
 Modules\NPCs\TrainAll.lua
-Modules\NPCs\BookAlerts.lua
 Modules\NPCs\MobGlowView.lua
 Modules\NPCs\MobGlow.lua
 Modules\Social\BuffThanks.lua
@@ -40,6 +39,8 @@ Modules\Merchant\KnownRecipes.lua
 Modules\Map\Flights.lua
 Modules\Tooltips\PlayerTalents.lua
 Modules\Tooltips\GatheringSkill.lua
+Modules\Tooltips\KeepOrToss.lua
+Modules\Tooltips\KeepOrTossView.lua
 Modules\NPCs\QuestRewardPrices.lua
 Modules\Social\ChatHistory.lua
 Modules\Map\MinimapCollectorBar.lua
@@ -62,12 +63,18 @@ Modules\Combat\HealBotRanks.lua
 Modules\Combat\LearnedSpellBar.lua
 Data\CastTickSpells.lua
 Modules\Combat\CastTicks.lua
+Modules\Combat\CraftCastTimeView.lua
+Modules\Combat\CraftCastTime.lua
 Modules\Interface\InfoBarRates.lua
+Modules\Interface\BuffMinutes.lua
 Modules\Interface\Macros.lua
 Modules\Interface\WindowOpacity.lua
 Modules\Map\DungeonTimes.lua
 Modules\Map\DungeonTimesView.lua
+Modules\Interface\Setup.lua
+Modules\Interface\SetupView.lua
 Settings\Builder.lua
+Settings\Previews.lua
 Settings\SetArrowsPage.lua
 Settings\EnhancerPage.lua
 Settings\Panel.lua

@@ -23,9 +23,13 @@ local function build()
   frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   if frame.SetBackdrop then
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    frame:SetBackdropColor(0.06, 0.06, 0.08, 0.96)
-    frame:SetBackdropBorderColor(0.85, 0.64, 0.24, 1)
+    if enhancer.NativeSkin then
+      enhancer.NativeSkin.alertBackdrop(frame) -- the Native UI skin's tooltip box
+    else
+      frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      frame:SetBackdropColor(0.06, 0.06, 0.08, 0.96)
+      frame:SetBackdropBorderColor(0.85, 0.64, 0.24, 1)
+    end
   end
   -- polled, because the item icons on the popup would trigger its OnLeave
   frame:SetScript("OnUpdate", function()

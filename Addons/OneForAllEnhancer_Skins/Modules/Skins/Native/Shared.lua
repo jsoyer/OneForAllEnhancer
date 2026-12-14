@@ -72,6 +72,20 @@ function S.try(fn, ...)
   return xpcall(fn, geterrorhandler and geterrorhandler() or print, ...)
 end
 
+-- the quiet grey of Blizzard's lines and borders, in place of OneForAll's brown and gold ones
+S.LINE = { 0.45, 0.45, 0.45, 0.6 }
+S.GRAB = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+
+-- Enhancer's alert boxes (PvP flag, rares, Will to Survive) draw a flat box with a gold line; here Blizzard's tooltip box.
+-- They are built when first shown, after this file has loaded, and keep setting their own border colour where it means
+-- something (the PvP alert kinds).
+function S.alertBackdrop(frame)
+  frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = S.TOOLTIP_BORDER, edgeSize = 16,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+  frame:SetBackdropColor(0.06, 0.06, 0.08, 0.96)
+  frame:SetBackdropBorderColor(0.8, 0.8, 0.8, 1)
+end
+
 function S.atlasInfo(name)
   return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name)
 end
